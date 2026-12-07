@@ -104,10 +104,10 @@ TEST(a_node_without_a_token_refuses_everything_that_moves_and_says_so) {
     CHECK(r.chain.unit(1).tape.pos_mm == 0.0);
 }
 
-TEST(the_token_goes_in_the_header_or_in_the_query_and_a_wrong_one_is_refused) {
+TEST(the_token_goes_only_in_the_header_and_a_wrong_one_is_refused) {
     Rig r(with_token());
     CHECK(r.node.handle("GET /api/feeder?slot=1 HTTP/1.1", "tok").status == 200);
-    CHECK(r.node.handle("GET /api/feeder?slot=1&token=tok HTTP/1.1", "").status == 200);
+    CHECK(r.node.handle("GET /api/feeder?slot=1&token=tok HTTP/1.1", "").status == 401);   // the right token in the address is not taken
     CHECK(r.node.handle("GET /api/feeder?slot=1 HTTP/1.1", "tokk").status == 401);
     CHECK(r.node.handle("GET /api/feeder?slot=1 HTTP/1.1", "to").status == 401);
     CHECK(r.node.handle("GET /api/feeder?slot=1 HTTP/1.1", "").status == 401);

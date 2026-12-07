@@ -4,7 +4,7 @@ The server, the desktop programs and the phones talk to the node over HTTP; the 
 
 Nothing in this page has been checked against a real feeder or a real bus: it is checked against the simulator. The numbers of the simulated tape and noise are made up.
 
-The node reuses the way of the other nodes of the suite: one line of JSON per answer, a token as `Authorization: Bearer <token>` or `?token=`, a program ignores a key it does not know. It adds nothing to the server's own protocol: the server's plugin for pick-and-place machines keeps its feeders by slot, and this node is what stands behind a slot when a real machine is connected.
+The node reuses the way of the other nodes of the suite: one line of JSON per answer, a token as `Authorization: Bearer <token>` (never in the address, where logs and proxies would keep it), a program ignores a key it does not know. It adds nothing to the server's own protocol: the server's plugin for pick-and-place machines keeps its feeders by slot, and this node is what stands behind a slot when a real machine is connected.
 
 ## `GET /api/status`
 

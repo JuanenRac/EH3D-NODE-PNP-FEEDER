@@ -14,7 +14,7 @@
     "I2C"
   ],
   "deployment_target": "mcu",
-  "maturity": "functional",
+  "maturity": "scaffolding",
   "evidence": "simulator",
   "hardware_bound": true,
   "family": "Pick and Place Nodes",

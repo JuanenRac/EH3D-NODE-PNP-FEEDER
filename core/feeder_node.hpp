@@ -1,6 +1,6 @@
 // EH3D-NODE-PNP-FEEDER - core/feeder_node.hpp
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
-// What the node says on the network. It speaks HTTP on one port, with the same words as the other nodes of the suite (the token as `Authorization: Bearer <token>` or `?token=`):
+// What the node says on the network. It speaks HTTP on one port, with the same words as the other nodes of the suite (the token as `Authorization: Bearer <token>`, never in the address):
 //   GET  /api/status                       the node and all its feeders as one line of JSON (always answered)
 //   GET  /api/feeder?slot=N                one feeder (needs the token)
 //   POST /api/feeder/advance?slot=N[&count=K]   moves the tape K pitches (1..8, default 1) and answers when the move is over (needs the token)
@@ -128,7 +128,7 @@ public:
         const bool status = r.path == "/api/status";
         if (status && r.method != "GET") return {405, error_body("bad_method")};
         if (!status && !known(r)) return {404, error_body("not_found")};
-        const bool authorized = !cfg_.token.empty() && eh3d::auth::same_text(cfg_.token, !bearer.empty() ? bearer : query_value(r.query, "token"));
+        const bool authorized = !cfg_.token.empty() && eh3d::auth::same_text(cfg_.token, bearer);   // only the header: a token in the address would stay in logs and proxies
         if (authorized) {
             watch();  // a silence that was already too long is judged before this request counts
             server_seen_ = bus_.now_ms();

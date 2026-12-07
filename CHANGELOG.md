@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The token goes only in the header:** a request with the token in the address (`?token=`) is refused, so the token no longer stays in the logs of a proxy or a browser; the server already sends it as `Authorization: Bearer`.
+- **The maturity says what there is (scaffolding):** the rules of the node are written and tested on a computer, but the firmware of the board is not written; the manifest and the eight README files no longer say functional.
+- **Dependabot keeps the pinned actions up to date.**
+
 ## [0.0.4] - A moving tape can be stopped and a silent server is watched (host tests, no board)
 
 - **A stop reaches a tape that is moving (safety):** while the node waited for the end of an advance it heard nothing, so a stop could not be given. It now listens through the bus (`Bus::listen`, for the transport to fill), carries out a stop, answers other orders `busy`, and an advance that was stopped is answered `stopped`, never as done. On the simulator only.

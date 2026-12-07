@@ -78,7 +78,7 @@ The check is `tools/test_node.py`: it reads this table, finds each test and fail
 |---|---|---|---|---|---|---|
 | PNPF-038 | The status is always answered and is valid JSON. | implemented | done | simulator | `test_node::the_status_is_always_answered_and_is_valid_json` | - |
 | PNPF-039 | A node without a token refuses everything that moves or changes something, and says so in its check. | implemented | done | simulator | `test_node::a_node_without_a_token_refuses_everything_that_moves_and_says_so` | - |
-| PNPF-040 | The token goes in the header or in the query, and a wrong or a shorter one is refused. | implemented | done | host-test | `test_node::the_token_goes_in_the_header_or_in_the_query_and_a_wrong_one_is_refused` | - |
+| PNPF-040 | The token goes only in the header (never in the address), and a wrong or a shorter one is refused. | implemented | done | host-test | `test_node::the_token_goes_only_in_the_header_and_a_wrong_one_is_refused` | - |
 | PNPF-041 | An advance over HTTP moves the tape and says how it ended. | implemented | done | simulator | `test_node::an_advance_over_http_moves_the_tape_and_says_how_it_ended` | - |
 | PNPF-042 | A bad request is a 400 with the word that is wrong, and an unknown path or verb is a 404 or a 405. | implemented | done | host-test | `test_node::a_bad_request_is_a_400_with_the_word_that_is_wrong` | - |
 | PNPF-043 | What a feeder refuses comes back as a 409 with the reason, and a slot that is not there is a 503. | implemented | done | simulator | `test_node::what_the_feeder_refuses_comes_back_as_a_409_with_the_reason` | - |
