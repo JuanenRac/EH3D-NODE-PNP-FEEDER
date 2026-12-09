@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-PNP-FEEDER - core/feeder_node.hpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-PNP-FEEDER - core/feeder_node.hpp
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 // What the node says on the network. It speaks HTTP on one port, with the same words as the other nodes of the suite (the token as `Authorization: Bearer <token>`, never in the address):

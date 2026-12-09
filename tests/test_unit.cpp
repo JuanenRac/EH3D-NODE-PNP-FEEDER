@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-PNP-FEEDER - tests/test_unit.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-PNP-FEEDER - tests/test_unit.cpp: the feeder on a simulated tape and the node's side of the chain: advances, a tape that ends, a jam, a slack or tight tape, a
 // film that is not peeled, a pocket that is not found, too many faults, a bus that loses and damages frames, and a node that is lost. The random numbers have a fixed seed.
 #include <cmath>

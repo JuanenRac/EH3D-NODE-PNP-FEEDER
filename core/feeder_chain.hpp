@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-PNP-FEEDER - core/feeder_chain.hpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-PNP-FEEDER - core/feeder_chain.hpp
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 // The node's side of the chain: it talks to the feeders through a `Bus` (the serial port of the firmware, or the simulator of the tests), sends a frame again when no

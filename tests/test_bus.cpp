@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-PNP-FEEDER - tests/test_bus.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-PNP-FEEDER - tests/test_bus.cpp: the three buses under the chain (RS-485, CAN and I2C), the choice of the bus in the settings, the limits of each bus, the pieces
 // of a CAN frame, the addresses of I2C, and the faults that can be put on a bus. The random numbers have a fixed seed.
 #include <fstream>

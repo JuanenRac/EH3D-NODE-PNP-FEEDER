@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-PNP-FEEDER - core/feeder_sim.hpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-PNP-FEEDER - core/feeder_sim.hpp
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 // A chain of feeders on a computer: a tape that moves, sensors that read it, a bus that can lose or damage frames, and faults that can be switched on (a jam, a tape that

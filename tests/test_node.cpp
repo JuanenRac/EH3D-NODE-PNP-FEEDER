@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-PNP-FEEDER - tests/test_node.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-PNP-FEEDER - tests/test_node.cpp: the words of the node on the network, its token, its watch over the server and the page of the contract, which this test reads
 // and compares with what the node answers, so that the page cannot go stale.
 #include <fstream>
