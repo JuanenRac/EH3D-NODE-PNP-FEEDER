@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The validation of the repository refuses the address of a real machine of the workshop:** `tools/ci_validate.py` (the shared copy) fails when a tracked file holds it and asks for an address of the documentation range (192.0.2.0/24).
 - **The token goes only in the header:** a request with the token in the address (`?token=`) is refused, so the token no longer stays in the logs of a proxy or a browser; the server already sends it as `Authorization: Bearer`.
 - **The maturity says what there is (scaffolding):** the rules of the node are written and tested on a computer, but the firmware of the board is not written; the manifest and the eight README files no longer say functional.
 - **Dependabot keeps the pinned actions up to date.**
