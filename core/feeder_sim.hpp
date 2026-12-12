@@ -67,7 +67,8 @@ public:
           corrupt_permille(medium_->faults.corrupt_permille),
           cut(medium_->faults.cut) {
         for (int n = 1; n <= settings.slots; ++n) {
-            auto u = std::make_unique<SimUnit>(UnitConfig::from(settings), static_cast<std::uint8_t>(n));
+            // with automatic addressing the feeders start without an address: the order of the chain is the order of this list
+            auto u = std::make_unique<SimUnit>(UnitConfig::from(settings), settings.auto_address ? kAddrUnassigned : static_cast<std::uint8_t>(n));
             u->tape.pitch_mm = settings.pitch_mm;
             units_.push_back(std::move(u));
         }
@@ -105,9 +106,16 @@ public:
     std::uint32_t now_ms() const override { return now_; }
 
 private:
-    bool present(std::uint8_t addr) const override { return addr >= 1 && addr <= units_.size() && !units_[static_cast<std::size_t>(addr) - 1]->silent; }
+    bool present(std::uint8_t addr) const override {
+        for (const auto& u : units_) if (u->unit.address() == addr && addr != kAddrUnassigned && !u->silent) return true;
+        return false;
+    }
     void serve(const Frame& request, std::vector<Frame>& replies) override {
+        // the chain line: the first feeder's input is high, each other's follows the output of the one before it
+        bool line = true;
+        for (auto& u : units_) { u->unit.set_chain_in(line); line = u->unit.chain_out(); }
         for (auto& u : units_) {
+            // the lines were read before the frame: a feeder that takes an address in it hands the line on after the frame, not during it
             if (u->silent) continue;
             Frame reply;
             if (u->unit.handle(request, now_, reply)) replies.push_back(reply);

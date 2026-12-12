@@ -143,8 +143,31 @@ public:
         bus_.exchange(bytes, 5);
     }
 
+    /// Gives the feeders their addresses in the order of the chain (automatic addressing, off unless the settings ask for it). Every feeder is released first and the node
+    /// checks that none still answers on a slot, so that an address is never given twice; then slot 1, 2, 3... go to the first feeder without an address, one by one, each one
+    /// confirmed with a ping on its new address (which is what lets the next feeder of the chain take its own). Returns how many feeders got an address, or -1 when the
+    /// release was not heard by all of them (nothing is assigned then).
+    int enumerate() {
+        if (!cfg_.auto_address) return 0;
+        bool clear = false;
+        for (int round = 0; round < 3 && !clear; ++round) {
+            broadcast(kCmdRelease);
+            clear = true;
+            for (int n = 1; n <= cfg_.slots && clear; ++n) if (probe(static_cast<std::uint8_t>(n))) clear = false;
+        }
+        for (int n = 1; n <= cfg_.slots; ++n) slots_[static_cast<std::size_t>(n)] = SlotInfo();
+        if (!clear) return -1;
+        int given = 0;
+        for (int n = 1; n <= cfg_.slots; ++n) {
+            if (!assign_one(static_cast<std::uint8_t>(n))) break;
+            ++given;
+        }
+        return given;
+    }
+
     /// Asks every slot for its status at the start and after a cut of the bus: the ones that answer are online.
     int discover() {
+        if (cfg_.auto_address && enumerate() < 0) return 0;  // a release that not every feeder heard: no slot is trusted
         int found = 0;
         for (int n = 1; n <= cfg_.slots; ++n) {
             SlotInfo& s = slots_[static_cast<std::size_t>(n)];
@@ -202,6 +225,41 @@ public:
     }
 
 private:
+    /// True when something answers a ping on this address (asked up to `bus_retries` + 1 times; no state is changed).
+    bool probe(std::uint8_t addr) {
+        Frame f;
+        f.addr = addr; f.cmd = kCmdPing; f.seq = ++seq_;
+        const std::vector<std::uint8_t> bytes = encode(f);
+        for (int attempt = 0; attempt <= cfg_.bus_retries; ++attempt) {
+            Decoder d;
+            d.push(bus_.exchange(bytes, static_cast<std::uint32_t>(cfg_.reply_timeout_ms)));
+            Frame got;
+            while (d.next(got)) if (got.seq == f.seq && got.addr == kAddrNode) return true;
+        }
+        return false;
+    }
+
+    /// One ASSIGN to the feeders without an address, sent again with the same sequence number when no answer comes; then a ping on the new address.
+    bool assign_one(std::uint8_t addr) {
+        Frame f;
+        f.addr = kAddrUnassigned; f.cmd = kCmdAssign; f.seq = ++seq_; f.payload = {addr};
+        const std::vector<std::uint8_t> bytes = encode(f);
+        for (int attempt = 0; attempt <= cfg_.bus_retries; ++attempt) {
+            ++exchanges_;
+            if (attempt > 0) ++retries_;
+            Decoder d;
+            d.push(bus_.exchange(bytes, static_cast<std::uint32_t>(cfg_.reply_timeout_ms)));
+            Frame got;
+            while (d.next(got)) {
+                if (got.seq != f.seq || got.addr != kAddrNode) continue;
+                if (got.cmd != (kCmdAssign | kReplyFlag) || got.payload.size() != 1 || got.payload[0] != addr) return false;
+                return request(addr, kCmdPing).ok;
+            }
+            ++errors_;
+        }
+        return false;
+    }
+
     void note(std::uint8_t addr, bool good) {
         if (addr < 1 || addr > cfg_.slots) return;
         SlotInfo& s = slots_[addr];

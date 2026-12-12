@@ -6,7 +6,7 @@ EH3D-NODE-PNP-FEEDER is the logic of a node, tested against a simulator. It has 
 
 ## Capabilities
 
-The official state of each capability is in `REQUIREMENTS.md`. The register has 90 requirements: 83 implemented, 0 prototype, 7 planned and 0 validated. By progress: 83 done, 0 partial, 4 pending and 3 blocked. This page never states a state that `REQUIREMENTS.md` does not.
+The official state of each capability is in `REQUIREMENTS.md`. The register has 95 requirements: 90 implemented, 0 prototype, 5 planned and 0 validated. By progress: 90 done, 0 partial, 2 pending and 3 blocked. This page never states a state that `REQUIREMENTS.md` does not.
 
 ## What is simulated
 
@@ -16,5 +16,6 @@ Everything that touches the world: the tape, the motor, the sensors and the bus 
 
 * Which bus a machine uses is a setting (`bus` = `rs485`, `can` or `i2c`); all three are written and tried against a simulator. Which one is best is decided on a bench: the table of bench tests in `HARDWARE.md` (F-11 to F-17) says what to measure for each, and the result of the same advances on each bus is the table that chooses.
 * The chain is one node with up to 32 feeders behind it (decided). A small board in each feeder that is itself a node of the network is not planned.
-* Whether the default actuator is a stepper or a servo; both are settings, the servo is not written yet.
+* Whether the default actuator is a stepper or a servo; both are settings, the servo is only a calculation (millimetres to degrees, limits and strokes) and no driver sends an angle yet.
+* Automatic addressing of the chain (`auto_address`, off by default) is written and tried against a simulator with the chain line between the feeders made up; the real wiring of that line, and whether it is a wire or a switch of the transceiver, is decided on a bench.
 * Whether the frame stays our own (`eh3d.feeder/1`) or also speaks the protocol of another open feeder: the plan is to design our own and not to copy another.

@@ -233,8 +233,13 @@ private:
 };
 
 /// The identifiers of the chain on CAN: the node talks to feeder N with `base + N` and to all with `base`; feeder N answers with `base + 64 + N`.
-inline std::uint16_t can_id_to(const Settings& s, std::uint8_t addr) { return static_cast<std::uint16_t>(addr == kAddrAll ? s.can_id_base : s.can_id_base + addr); }
-inline std::uint16_t can_id_from(const Settings& s, std::uint8_t addr) { return static_cast<std::uint16_t>(s.can_id_base + 64 + addr); }
+/// A frame to the feeders without an address (automatic addressing) goes with `base + 33`, and the answer of the one that takes the address with `base + 64`; the 32 addresses
+/// of the feeders never reach either.
+inline std::uint16_t can_id_to(const Settings& s, std::uint8_t addr) {
+    if (addr == kAddrUnassigned) return static_cast<std::uint16_t>(s.can_id_base + 33);
+    return static_cast<std::uint16_t>(addr == kAddrAll ? s.can_id_base : s.can_id_base + addr);
+}
+inline std::uint16_t can_id_from(const Settings& s, std::uint8_t addr) { return static_cast<std::uint16_t>(s.can_id_base + 64 + (addr == kAddrUnassigned ? 0 : addr)); }
 
 class CanMedium : public Medium {
 public:
@@ -254,7 +259,7 @@ public:
         const std::vector<CanFrame> pieces = can_fragment(can_id_to(cfg_, target), request);
         // the bus is busy with traffic of a more important identifier: the try is given up
         if (roll(faults.busy_permille)) { ++stats_.busy; elapsed_us += frame_time_us(pieces[0]); return {}; }
-        const bool acked = target == kAddrAll || far.present(target);
+        const bool acked = target == kAddrAll || target == kAddrUnassigned || far.present(target);
         CanReassembler asm_far;
         std::vector<std::uint8_t> whole;
         bool complete = false;

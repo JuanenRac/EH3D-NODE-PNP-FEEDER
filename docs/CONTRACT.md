@@ -119,6 +119,14 @@ The CRC is CRC-16/CCITT-FALSE (polynomial 0x1021, start 0xFFFF) over everything 
 | STOP | 0x07 | none |
 | ACK | 0x08 | 1 byte: 1 also re-enables a disabled feeder |
 | SET_PITCH | 0x09 | 2, 4, 8, 12 or 16 |
+| ASSIGN | 0x0A | 1 byte, the address (1 to 32); sent only to address 0xFE (feeders without an address) and only when `auto_address` is on |
+| RELEASE | 0x0B | none; to all, never answered; every feeder stops, forgets its address and waits for a new one (ignored unless `auto_address` is on) |
+
+### Automatic addressing (`auto_address`, off by default; RS-485 and CAN, not I2C)
+
+With the setting on, the feeders start without an address (0xFE) and the node gives 1, 2, 3... in the order of the chain. A line runs from each feeder to the next: only the first feeder without an address whose input is high answers ASSIGN, and its output goes high only after the node has used the new address once (a ping), so the next feeder cannot take the same one when an answer is lost and the order is sent again with the same sequence number. The node sends RELEASE twice, checks that no slot answers, asks again up to three times and gives nothing if some feeder still does. The search stops at the first feeder that does not answer. On CAN a frame to the feeders without an address has the identifier `can_id_base + 33` and the answer `can_id_base + 64`. I2C feeders have their address in their hardware, so the setting is refused there. The line between the feeders is simulated; the wiring is a bench test.
+
+The servo actuator (`core/feeder_servo.hpp`) is a calculation: `servo_deg_per_mm` degrees move the tape one millimetre, the horn stays between `servo_min_deg` and `servo_max_deg`, and an advance longer than one stroke is cut in equal strokes.
 
 The status is 6 bytes: the state, the fault, the count (2 bytes), the flags (1 tape, 2 pocket, 4 tension ok, 8 film clear, 16 low) and the pitch.
 

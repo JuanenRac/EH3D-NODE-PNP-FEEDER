@@ -24,6 +24,7 @@ constexpr std::uint8_t kFrameStart = 0x7E;
 constexpr std::uint8_t kFrameVersion = 1;
 constexpr std::uint8_t kAddrNode = 0;
 constexpr std::uint8_t kAddrAll = 0xFF;
+constexpr std::uint8_t kAddrUnassigned = 0xFE;  // held by a feeder until the node gives it an address (automatic addressing only): only ASSIGN is sent to it
 constexpr std::size_t kMaxPayload = 32;
 
 enum Cmd : std::uint8_t {
@@ -36,6 +37,8 @@ enum Cmd : std::uint8_t {
     kCmdStop = 0x07,       // stops a move at once
     kCmdAck = 0x08,        // clears a fault that is not present any more; payload 1 byte: 1 also re-enables a feeder disabled by too many faults
     kCmdSetPitch = 0x09,   // payload: 2, 4, 8, 12 or 16
+    kCmdAssign = 0x0A,     // to 0xFE only; payload 1 byte, the address (1..32): the first feeder without an address whose chain input is high takes it
+    kCmdRelease = 0x0B,    // to all (never answered): every feeder stops, forgets its address and waits for a new one; ignored unless the settings ask for automatic addressing
     kReplyFlag = 0x80,
     kCmdError = 0xFF,
 };

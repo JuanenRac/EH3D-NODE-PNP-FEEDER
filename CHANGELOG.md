@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The feeders can get their address from the order of the chain (simulator only, off by default):** with `auto_address = 1` the feeders start without an address and the node gives 1, 2, 3... one by one (`ASSIGN` to 0xFE, `RELEASE` to all). The next feeder can take its address only after the node has used the one before it, so an answer that is lost never gives two feeders the same address, and the search stops at the first feeder that does not answer. A release stops whatever moves. It works on RS-485 and CAN and is refused on I2C. The line between the feeders is simulated; nothing is wired. Eleven new tests.
+- **The servo actuator is now a calculation:** `servo_min_deg` and `servo_max_deg` limit the horn, an advance longer than one stroke is cut in equal strokes, and the settings refuse a minimum that is not below the maximum. No servo is driven yet.
+
 ## [0.0.5] - The token goes only in the header, and the maturity says what there is
 
 - **Every code file carries the header of authorship with the mail of the author:** the name of the repository and the path of the file, the author with his mail and the licence; `tools/headers.py` writes it (`--write`) and `tools/ci_validate.py` fails on a code file without it.

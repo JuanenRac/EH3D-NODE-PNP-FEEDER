@@ -88,9 +88,11 @@ struct UnitConfig {
     int link_lost_ms = 3000;
     int fault_window = 6;
     int fault_limit = 3;
+    bool auto_address = false;
 
     static UnitConfig from(const Settings& s) {
         UnitConfig c;
+        c.auto_address = s.auto_address;
         c.pitch_mm = s.pitch_mm; c.motion_mm_per_s = s.motion_mm_per_s; c.retry_mm = s.retry_mm; c.max_retries = s.max_retries;
         c.pocket_check = s.pocket_check; c.film_check = s.film_check; c.tension_min = s.tension_min; c.tension_max = s.tension_max;
         c.low_pockets = s.low_pockets; c.retract_enabled = s.retract_enabled; c.link_lost_ms = s.link_lost_ms;
@@ -115,12 +117,22 @@ public:
     unsigned long advances_done() const { return advances_done_; }
     unsigned long identify_until_ms() const { return identify_until_; }
 
+    bool assigned() const { return addr_ != kAddrUnassigned; }
+    /// The line that goes to the next feeder of the chain: high once this feeder has an address and the node has used it. The first feeder's input is always high.
+    bool chain_out() const { return assigned() && confirmed_; }
+    /// The line from the previous feeder (the simulator, or the pin of the firmware, sets it).
+    void set_chain_in(bool high) { chain_in_ = high; }
+
     /// The distance the tape moved in the last tick, in mm (the simulator adds it to the position of the tape; the firmware counts the steps it made).
     double step_mm() const { return step_mm_; }
 
     /// Answers one frame addressed to this feeder (or to all). Returns false when there is no answer (a command to all is never answered).
     bool handle(const Frame& req, std::uint32_t now_ms, Frame& reply) {
+        if (req.addr == kAddrUnassigned) return handle_assign(req, now_ms, reply);
+        if (req.addr == kAddrAll && req.cmd == kCmdRelease) { release(); return false; }
+        if (addr_ == kAddrUnassigned) return false;  // without an address a feeder hears only ASSIGN and RELEASE
         if (req.addr != addr_ && req.addr != kAddrAll) return false;
+        if (req.addr == addr_) confirmed_ = true;     // the node used the new address: the next feeder of the chain may take its own
         heard_ = true;
         last_heard_ = now_ms;
         const bool to_all = req.addr == kAddrAll;
@@ -201,6 +213,37 @@ public:
     }
 
 private:
+    /// ASSIGN: the first feeder without an address whose chain input is high takes it; a repeat of the same order (the answer was lost) is answered again by the same feeder
+    /// until the node uses the address, so two feeders never take the same one.
+    bool handle_assign(const Frame& req, std::uint32_t now_ms, Frame& reply) {
+        if (!cfg_.auto_address || req.cmd != kCmdAssign) return false;
+        const bool again = assigned() && !confirmed_ && have_assign_seq_ && assign_seq_ == req.seq;
+        if (!again && !(addr_ == kAddrUnassigned && chain_in_)) return false;
+        reply.addr = kAddrNode;
+        reply.seq = req.seq;
+        reply.payload.clear();
+        if (req.payload.size() != 1 || req.payload[0] < 1 || req.payload[0] > 32 || (again && req.payload[0] != addr_)) {
+            reply.cmd = kCmdError;
+            reply.payload = {kErrBadArgument};
+            return true;
+        }
+        if (!again) { addr_ = req.payload[0]; confirmed_ = false; have_assign_seq_ = true; assign_seq_ = req.seq; heard_ = true; last_heard_ = now_ms; }
+        reply.cmd = static_cast<std::uint8_t>(kCmdAssign | kReplyFlag);
+        reply.payload = {addr_};
+        return true;
+    }
+
+    /// RELEASE: stop whatever moves, forget the address and wait for a new one. Ignored unless the settings ask for automatic addressing.
+    void release() {
+        if (!cfg_.auto_address) return;
+        if (state_ == State::Advancing || state_ == State::Retracting) state_ = State::Idle;
+        target_mm_ = moved_mm_ = 0;
+        have_move_seq_ = false;
+        have_assign_seq_ = false;
+        confirmed_ = false;
+        addr_ = kAddrUnassigned;
+    }
+
     void fill_status(std::vector<std::uint8_t>& p) const {
         std::uint8_t flags = 0;
         if (sensors_.tape_present) flags |= 1;
@@ -304,6 +347,10 @@ private:
     bool have_move_seq_ = false;
     std::uint8_t move_seq_ = 0;
     bool heard_ = false;
+    bool chain_in_ = true;
+    bool confirmed_ = true;
+    bool have_assign_seq_ = false;
+    std::uint8_t assign_seq_ = 0;
     std::uint32_t last_heard_ = 0;
     unsigned long identify_until_ = 0;
 };
