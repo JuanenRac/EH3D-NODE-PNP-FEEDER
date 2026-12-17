@@ -18,7 +18,7 @@ string(REGEX MATCH "\"version\"[ \t]*:[ \t]*\"([0-9]+\\.[0-9]+\\.[0-9]+)\"" EH3D
 set(PNP_FEEDER_VERSION_TEXT "${CMAKE_MATCH_1}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../eh3d.project.json")
 
-foreach(name frame unit node bus addressing pickfix)
+foreach(name frame unit node bus addressing pickfix firmware)
   add_executable(test_${name} test_${name}.cpp)
   target_compile_definitions(test_${name} PRIVATE PNP_FEEDER_VERSION="${PNP_FEEDER_VERSION_TEXT}" PNP_FEEDER_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
 endforeach()
@@ -30,3 +30,4 @@ add_test(NAME node COMMAND test_node)
 add_test(NAME bus COMMAND test_bus)
 add_test(NAME addressing COMMAND test_addressing)
 add_test(NAME pickfix COMMAND test_pickfix)
+add_test(NAME firmware COMMAND test_firmware)
