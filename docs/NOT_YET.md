@@ -10,5 +10,5 @@ Good ideas that are not in the current version. Writing them here keeps anybody 
 | The wiring of the line that gives the order of the chain | Automatic addressing is written against a simulated line from each feeder to the next; the pin, the levels and the timing need a board | the wiring of the chain is decided |
 | Driving a servo | The angles and strokes are calculated; no driver sends them | a bench with a servo feeder is there |
 | A feeder for trays, tubes or loose parts | This node is for tape; the pick-and-place program already models the other kinds as data | someone needs a powered tray |
-| The correction of the pick position from the lower camera | It needs the camera program and a feeder that moves in two axes | after the live camera |
+| The correction of the pick position fed by the real lower camera | The calculation exists (`core/feeder_pickfix.hpp`, off by default) on errors that are given; the camera program does not send them yet, no route of the network takes them and a feeder that moves in two axes does not exist | after the live camera |
 | A compatible mode with the protocol of another open feeder | The plan is to design our own frame and not to copy another | somebody asks for it and the licence allows it |

@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md`, the README files and the capability matrix of the documentation hub cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on real hardware and the evidence of the manifest says `bench` or `field`; nothing here is validated, because nothing of this node has run on a board.
 
-The register has 95 requirements: 90 implemented, 0 prototype, 5 planned and 0 validated. By progress: 90 done, 0 partial, 2 pending and 3 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 95 requirements: 91 implemented, 0 prototype, 4 planned and 0 validated. By progress: 91 done, 0 partial, 1 pending and 3 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -96,7 +96,7 @@ The check is `tools/test_node.py`: it reads this table, finds each test and fail
 | PNPF-050 | The tape sensors (an infrared reflection and an array of phototransistors) and the tension sensor read for real. | planned | blocked | none | `planned:test_unit::the_tape_sensors_are_read_through_a_filter` | Waits for the sensors on a bench; the thresholds of the settings are unproven. |
 | PNPF-051 | The drivers of the bus transceivers: the direction line (DE/RE) of the RS-485 transceiver, the CAN controller and the I2C master, with the timing of a frame. | planned | blocked | none | `planned:test_frame::the_driver_of_the_bus_sends_and_receives_frames` | Waits for a transceiver, a CAN controller and a long chain on a bench; the three buses are simulated in `core/feeder_transport.hpp`. |
 | PNPF-052 | Automatic addressing of the chain and finding the feeders when the power is switched on: the feeders start without an address and the node gives 1, 2, 3... in the order of the chain. | implemented | done | simulator | `test_addressing::the_feeders_get_their_address_in_the_order_of_the_chain` | Off by default (`auto_address`); the chain line between the feeders is simulated, no wiring exists. |
-| PNPF-053 | The correction of the pick position from the error the lower camera measures. | planned | pending | none | `planned:test_unit::the_pick_error_of_the_camera_moves_the_pick_position` | Needs the camera program; the model of the correction is in the pick-and-place program. |
+| PNPF-053 | The correction of the pick position from the error the lower camera measures. | implemented | done | simulator | `test_pickfix::a_measured_error_moves_the_pick_by_the_gain_and_the_corrections_add_up` | A calculation on errors that are given (`core/feeder_pickfix.hpp`, off by default): the gain, the limit of the correction, the rejection of a misreading and the hold of a feeder that reaches the limit; the camera program is not connected and no camera measured one. |
 | PNPF-054 | The servo actuator: the mapping from millimetres to degrees, its limits and the strokes an advance is cut in. | implemented | done | host-test | `test_addressing::a_servo_feeder_moves_the_tape_by_degrees` | A calculation only (`core/feeder_servo.hpp`); no servo is driven: the driver is PNPF-049. |
 
 ## The three buses

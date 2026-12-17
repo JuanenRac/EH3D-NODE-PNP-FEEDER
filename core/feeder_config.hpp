@@ -50,7 +50,12 @@ struct Settings {
     double servo_min_deg = 0.0;              // 0..180 (servo): the lowest angle the horn may be sent to
     double servo_max_deg = 90.0;             // 1..180 (servo): the highest angle; the stroke is the difference, and a longer advance is made in several strokes
     bool auto_address = false;               // the feeders get their address from the order of the chain instead of a fixed slot (RS-485 and CAN only); off by default
-    double motion_mm_per_s = 20.0;           // 1..200
+    // the correction of the pick position from the error of the lower camera (simulation only; off by default)
+    bool pick_fix_enabled = false;           // the pick position follows the error that the camera measures
+    double pick_fix_gain = 0.5;              // 0.1..1: the part of each measured error that is followed
+    double pick_fix_max_mm = 0.3;            // 0.05..2: the most the correction may move the pick position on either axis; reaching it holds the feeder for a person
+    double pick_fix_reject_mm = 1.0;         // 0.1..5: an error larger than this is a misreading and is never followed
+    double motion_mm_per_s = 20.0;          // 1..200
     double retry_mm = 0.5;                   // 0.1..2: the small move made when the pocket is not found after an advance
     int max_retries = 2;                     // 0..5
     bool pocket_check = true;                // look for the pocket after every advance (closed loop)
@@ -165,6 +170,10 @@ inline std::vector<Problem> parse_settings(const std::string& text, Settings& s)
             else if (key == "servo_min_deg") detail::set_double(key, v, 0, 180, s.servo_min_deg, out);
             else if (key == "servo_max_deg") detail::set_double(key, v, 1, 180, s.servo_max_deg, out);
             else if (key == "auto_address") detail::set_bool(key, v, s.auto_address, out);
+            else if (key == "pick_fix_enabled") detail::set_bool(key, v, s.pick_fix_enabled, out);
+            else if (key == "pick_fix_gain") detail::set_double(key, v, 0.1, 1, s.pick_fix_gain, out);
+            else if (key == "pick_fix_max_mm") detail::set_double(key, v, 0.05, 2, s.pick_fix_max_mm, out);
+            else if (key == "pick_fix_reject_mm") detail::set_double(key, v, 0.1, 5, s.pick_fix_reject_mm, out);
             else if (key == "motion_mm_per_s") detail::set_double(key, v, 1, 200, s.motion_mm_per_s, out);
             else if (key == "retry_mm") detail::set_double(key, v, 0.1, 2, s.retry_mm, out);
             else if (key == "max_retries") detail::set_int(key, v, 0, 5, s.max_retries, out);
@@ -198,6 +207,8 @@ inline std::vector<Problem> parse_settings(const std::string& text, Settings& s)
     Settings defaults;
     if (s.tension_min >= s.tension_max) { out.push_back({"tension_min", "out_of_range"}); s.tension_min = defaults.tension_min; s.tension_max = defaults.tension_max; }
     if (s.servo_min_deg >= s.servo_max_deg) { out.push_back({"servo_min_deg", "out_of_range"}); s.servo_min_deg = defaults.servo_min_deg; s.servo_max_deg = defaults.servo_max_deg; }
+    // a correction may not go beyond what the camera is believed on: an error that is believed must be able to move the pick by its own size without hitting the limit at once
+    if (s.pick_fix_max_mm > s.pick_fix_reject_mm) { out.push_back({"pick_fix_max_mm", "out_of_range"}); s.pick_fix_max_mm = defaults.pick_fix_max_mm; s.pick_fix_reject_mm = defaults.pick_fix_reject_mm; }
     // an I2C feeder has its address in its hardware: it cannot be given one by the order of the chain
     if (s.auto_address && s.bus == BusKind::I2c) { out.push_back({"auto_address", "out_of_range"}); s.auto_address = defaults.auto_address; }
     if (s.fault_limit > s.fault_window) { out.push_back({"fault_limit", "out_of_range"}); s.fault_limit = defaults.fault_limit; s.fault_window = defaults.fault_window; }
@@ -218,11 +229,13 @@ inline std::string settings_text(const Settings& s) {
                   "name = %s\nport = %u\nslots = %d\npitch_mm = %d\nactuator = %s\nsteps_per_mm = %g\nservo_deg_per_mm = %g\nservo_min_deg = %g\nservo_max_deg = %g\nauto_address = %d\nmotion_mm_per_s = %g\nretry_mm = %g\nmax_retries = %d\n"
                   "pocket_check = %d\nfilm_check = %d\ntension_min = %d\ntension_max = %d\nlow_pockets = %d\nretract_enabled = %d\nlink_lost_ms = %d\nserver_lost_ms = %d\n"
                   "advance_timeout_ms = %d\nbus_retries = %d\noffline_after = %d\nbus = %s\nreply_timeout_ms = %d\nrs485_baud = %d\nrs485_turnaround_us = %d\ncan_bitrate = %d\ncan_id_base = %d\n"
-                  "i2c_clock_hz = %d\ni2c_base_addr = %d\ni2c_stretch_limit_us = %d\nfault_window = %d\nfault_limit = %d\n",
+                  "i2c_clock_hz = %d\ni2c_base_addr = %d\ni2c_stretch_limit_us = %d\nfault_window = %d\nfault_limit = %d\n"
+                  "pick_fix_enabled = %d\npick_fix_gain = %g\npick_fix_max_mm = %g\npick_fix_reject_mm = %g\n",
                   s.name.c_str(), static_cast<unsigned>(s.port), s.slots, s.pitch_mm, actuator_text(s.actuator), s.steps_per_mm, s.servo_deg_per_mm, s.servo_min_deg, s.servo_max_deg, s.auto_address ? 1 : 0, s.motion_mm_per_s, s.retry_mm,
                   s.max_retries, s.pocket_check ? 1 : 0, s.film_check ? 1 : 0, s.tension_min, s.tension_max, s.low_pockets, s.retract_enabled ? 1 : 0, s.link_lost_ms,
                   s.server_lost_ms, s.advance_timeout_ms, s.bus_retries, s.offline_after, bus_text(s.bus), s.reply_timeout_ms, s.rs485_baud, s.rs485_turnaround_us, s.can_bitrate,
-                  s.can_id_base, s.i2c_clock_hz, s.i2c_base_addr, s.i2c_stretch_limit_us, s.fault_window, s.fault_limit);
+                  s.can_id_base, s.i2c_clock_hz, s.i2c_base_addr, s.i2c_stretch_limit_us, s.fault_window, s.fault_limit,
+                  s.pick_fix_enabled ? 1 : 0, s.pick_fix_gain, s.pick_fix_max_mm, s.pick_fix_reject_mm);
     return b;
 }
 
