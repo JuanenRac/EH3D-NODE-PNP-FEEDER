@@ -9,6 +9,8 @@
 //   - the stepper driver (PNPF-049): counts the steps it sends, never sends more than a limit, reads the stall line and says how far the tape really went;
 //   - the tape sensors (PNPF-050): each reading is the median or the majority of a few samples, a sample out of range is thrown away and a noisy reading keeps the last good one;
 //   - the RS-485 direction line (PNPF-051): the line DE/RE is raised before the first byte, held while the last bit leaves and always released, even on a refused frame;
+//   - the CAN controller (PNPF-051): a frame of the chain is cut in CAN frames, each offered a few times, nothing is sent after a piece that was lost and a bus-off controller is left alone;
+//   - the I2C master (PNPF-051): a start, the address and each byte with their acknowledge, the stop always given, and a bus held by somebody else is not started on;
 //   - the words of the network (PNPF-048): the raw bytes of one HTTP request become a request line and the token of the header, the answer of the node becomes the bytes to send.
 // Nothing here touches a pin: the board gives a StepPort, a SensorPort and a SerialPort and the tests give simulated ones. No motor, sensor or transceiver has been tried.
 #pragma once
@@ -24,6 +26,7 @@
 #include "feeder_config.hpp"
 #include "feeder_frame.hpp"
 #include "feeder_node.hpp"
+#include "feeder_transport.hpp"
 #include "feeder_unit.hpp"
 
 namespace pnp_feeder {
@@ -193,6 +196,113 @@ private:
     SerialPort& port_;
     int baud_;
     std::uint32_t turnaround_us_;
+};
+
+// ----------------------------------------------------------------------------- the CAN controller (PNPF-051)
+
+/// The pins of the CAN controller: one frame at a time, with the answer of the controller (false when it reports an error of transmission) and whether it went bus-off.
+class CanPort {
+public:
+    virtual ~CanPort() = default;
+    virtual bool transmit(const CanFrame& frame) = 0;
+    virtual bool bus_off() = 0;
+};
+
+struct CanSend {
+    bool ok = false;
+    const char* why = "";            // "" when ok; empty_frame, frame_too_long, bad_id, bus_off or no_ack
+    std::size_t pieces_sent = 0;     // the CAN frames the controller took
+    std::size_t pieces_total = 0;
+    unsigned long time_us = 0;       // the time of the frames that were sent, with their retries
+};
+
+class CanDriver {
+public:
+    /// The bit rate and the first identifier are the ones of the settings; `tries` is how many times one CAN frame is offered to the controller (1 to 8).
+    CanDriver(CanPort& port, const Settings& s, int tries = 3) : port_(port), bitrate_(s.can_bitrate), tries_(tries < 1 ? 1 : tries > 8 ? 8 : tries) {}
+
+    /// The time one CAN frame takes on the wire: 47 bits of the frame and 8 for each data byte, at the bit rate.
+    unsigned long piece_time_us(const CanFrame& c) const { return static_cast<unsigned long>((47ULL + 8ULL * c.dlc) * 1000000ULL / static_cast<unsigned long long>(bitrate_)); }
+
+    /// Cuts a frame of the chain into CAN frames with the identifier `id` (1 to 2047) and offers them in order. A piece that the controller does not take is offered again up to
+    /// `tries` times; the rest are never sent after a piece that was lost (the far side would drop the whole), and a controller that is bus-off is not tried at all.
+    CanSend send(std::uint16_t id, const std::vector<std::uint8_t>& frame) {
+        CanSend r;
+        if (frame.empty()) { r.why = "empty_frame"; return r; }
+        if (frame.size() > static_cast<std::size_t>(kMaxFrameBytes)) { r.why = "frame_too_long"; return r; }
+        if (id < 1 || id > 0x7FF) { r.why = "bad_id"; return r; }
+        const std::vector<CanFrame> pieces = can_fragment(id, frame);
+        r.pieces_total = pieces.size();
+        for (const CanFrame& p : pieces) {
+            if (port_.bus_off()) { r.why = "bus_off"; return r; }
+            bool taken = false;
+            for (int t = 0; t < tries_ && !taken; ++t) {
+                r.time_us += piece_time_us(p);
+                taken = port_.transmit(p);
+                if (!taken && port_.bus_off()) { r.why = "bus_off"; return r; }
+            }
+            if (!taken) { r.why = "no_ack"; return r; }
+            ++r.pieces_sent;
+        }
+        r.ok = true;
+        return r;
+    }
+
+private:
+    CanPort& port_;
+    int bitrate_;
+    int tries_;
+};
+
+// ----------------------------------------------------------------------------- the I2C master (PNPF-051)
+
+/// The pins of the I2C master: a start with the address and the direction, bytes that the far side acknowledges or not, a stop, and whether somebody else holds a line low.
+class I2cPort {
+public:
+    virtual ~I2cPort() = default;
+    virtual bool line_held() = 0;                            // SDA or SCL is held low by somebody else
+    virtual bool start(std::uint8_t address, bool read) = 0;  // false: nobody acknowledged the address
+    virtual bool write_byte(std::uint8_t b) = 0;             // false: the far side did not acknowledge the byte
+    virtual void stop() = 0;
+};
+
+struct I2cSend {
+    bool ok = false;
+    const char* why = "";          // "" when ok; empty_frame, frame_too_long, bad_address, bus_busy, no_ack or byte_nack
+    std::size_t bytes_sent = 0;
+    unsigned long time_us = 0;     // the clocks that were used, at the clock of the bus
+};
+
+class I2cDriver {
+public:
+    I2cDriver(I2cPort& port, const Settings& s) : port_(port), clock_hz_(s.i2c_clock_hz) {}
+
+    unsigned long clocks_us(std::size_t clocks) const { return static_cast<unsigned long>(static_cast<unsigned long long>(clocks) * 1000000ULL / static_cast<unsigned long long>(clock_hz_)); }
+
+    /// Writes a frame of the chain to a 7-bit address (8 to 119, or 0 for the general call): a bus that is held by somebody else is not started on, the address and each byte need
+    /// their acknowledge, nine clocks each, and the stop is ALWAYS given once a start was made, so the lines are never left held by this master.
+    I2cSend write(std::uint8_t address, const std::vector<std::uint8_t>& frame) {
+        I2cSend r;
+        if (frame.empty()) { r.why = "empty_frame"; return r; }
+        if (frame.size() > static_cast<std::size_t>(kMaxFrameBytes)) { r.why = "frame_too_long"; return r; }
+        if (address != 0 && (address < kI2cFirstUsable || address > kI2cLastUsable)) { r.why = "bad_address"; return r; }
+        if (port_.line_held()) { r.time_us = clocks_us(10); r.why = "bus_busy"; return r; }
+        r.time_us = clocks_us(1 + 9);
+        if (!port_.start(address, false)) { port_.stop(); r.time_us += clocks_us(1); r.why = "no_ack"; return r; }
+        for (std::uint8_t b : frame) {
+            r.time_us += clocks_us(9);
+            if (!port_.write_byte(b)) { port_.stop(); r.time_us += clocks_us(1); r.why = "byte_nack"; return r; }
+            ++r.bytes_sent;
+        }
+        port_.stop();
+        r.time_us += clocks_us(1);
+        r.ok = true;
+        return r;
+    }
+
+private:
+    I2cPort& port_;
+    int clock_hz_;
 };
 
 // ----------------------------------------------------------------------------- the words of the network (PNPF-048)
