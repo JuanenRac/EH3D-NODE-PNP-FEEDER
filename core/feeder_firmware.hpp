@@ -206,6 +206,8 @@ public:
     virtual ~CanPort() = default;
     virtual bool transmit(const CanFrame& frame) = 0;
     virtual bool bus_off() = 0;
+    /// The next CAN frame the controller holds; false when it holds none.
+    virtual bool receive(CanFrame& frame) { (void)frame; return false; }
 };
 
 struct CanSend {
@@ -214,6 +216,13 @@ struct CanSend {
     std::size_t pieces_sent = 0;     // the CAN frames the controller took
     std::size_t pieces_total = 0;
     unsigned long time_us = 0;       // the time of the frames that were sent, with their retries
+};
+
+struct CanReceive {
+    bool ok = false;
+    const char* why = "";               // "" when ok; nothing, incomplete or bus_off
+    std::vector<std::uint8_t> frame;    // the bytes of one whole frame of the chain; its check is the decoder's
+    unsigned long errors = 0;           // the pieces that did not fit what was being put together
 };
 
 class CanDriver {
@@ -248,10 +257,33 @@ public:
         return r;
     }
 
+    /// Takes CAN frames of the identifier `id` from the controller until one frame of the chain is whole; frames of other identifiers are left out. At most `limit` CAN frames are
+    /// taken in one call, so that a bus that never stops cannot keep the caller. A frame cut short stays gathered for the next call.
+    CanReceive receive(std::uint16_t id, std::size_t limit = 4 * kCanMaxPieces) {
+        CanReceive r;
+        const unsigned long before = gathered_.errors();
+        bool any = false;
+        CanFrame c;
+        for (std::size_t n = 0; n < limit && !r.ok; ++n) {
+            if (port_.bus_off()) { gathered_.reset(); partial_ = false; r.why = "bus_off"; break; }
+            if (!port_.receive(c)) break;
+            if (c.id != id) continue;
+            any = true;
+            const unsigned long errors = gathered_.errors();
+            r.ok = gathered_.push(c, r.frame);
+            partial_ = !r.ok && gathered_.errors() == errors;
+        }
+        r.errors = gathered_.errors() - before;
+        if (!r.ok && !*r.why) r.why = any || partial_ ? "incomplete" : "nothing";
+        return r;
+    }
+
 private:
     CanPort& port_;
     int bitrate_;
     int tries_;
+    CanReassembler gathered_;
+    bool partial_ = false;
 };
 
 // ----------------------------------------------------------------------------- the I2C master (PNPF-051)
@@ -263,6 +295,7 @@ public:
     virtual bool line_held() = 0;                            // SDA or SCL is held low by somebody else
     virtual bool start(std::uint8_t address, bool read) = 0;  // false: nobody acknowledged the address
     virtual bool write_byte(std::uint8_t b) = 0;             // false: the far side did not acknowledge the byte
+    virtual std::uint8_t read_byte(bool acknowledge) { (void)acknowledge; return 0xFF; }  // a line nobody drives reads ones
     virtual void stop() = 0;
 };
 
@@ -271,6 +304,13 @@ struct I2cSend {
     const char* why = "";          // "" when ok; empty_frame, frame_too_long, bad_address, bus_busy, no_ack or byte_nack
     std::size_t bytes_sent = 0;
     unsigned long time_us = 0;     // the clocks that were used, at the clock of the bus
+};
+
+struct I2cReceive {
+    bool ok = false;
+    const char* why = "";               // "" when ok; bad_address, bus_busy, no_ack or bad_frame
+    std::vector<std::uint8_t> frame;    // the bytes of one frame of the chain; its check is the decoder's
+    unsigned long time_us = 0;
 };
 
 class I2cDriver {
@@ -297,6 +337,34 @@ public:
         port_.stop();
         r.time_us += clocks_us(1);
         r.ok = true;
+        return r;
+    }
+
+    /// Reads one frame of the chain from a 7-bit address: the six bytes of the head, then the payload and the two bytes of the check as the head says, with the last byte not
+    /// acknowledged. A head that is not the one of a frame ends the read with one more byte, so that the far side lets go of the line. The stop is always given after a start.
+    I2cReceive read(std::uint8_t address) {
+        I2cReceive r;
+        if (address < kI2cFirstUsable || address > kI2cLastUsable) { r.why = "bad_address"; return r; }
+        if (port_.line_held()) { r.time_us = clocks_us(10); r.why = "bus_busy"; return r; }
+        r.time_us = clocks_us(1 + 9);
+        if (!port_.start(address, true)) { port_.stop(); r.time_us += clocks_us(1); r.why = "no_ack"; return r; }
+        auto take = [&](bool acknowledge) {
+            r.time_us += clocks_us(9);
+            r.frame.push_back(port_.read_byte(acknowledge));
+        };
+        for (int i = 0; i < 6; ++i) take(true);
+        const bool head = r.frame[0] == kFrameStart && r.frame[1] == kFrameVersion && r.frame[5] <= kMaxPayload;
+        if (head) {
+            const std::size_t rest = static_cast<std::size_t>(r.frame[5]) + 2;
+            for (std::size_t i = 0; i < rest; ++i) take(i + 1 < rest);
+            r.ok = true;
+        } else {
+            take(false);
+            r.frame.clear();
+            r.why = "bad_frame";
+        }
+        port_.stop();
+        r.time_us += clocks_us(1);
         return r;
     }
 

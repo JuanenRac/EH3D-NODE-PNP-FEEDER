@@ -356,3 +356,89 @@ TEST(the_settings_in_storage_are_read_and_a_text_that_cannot_be_read_gives_the_d
 }
 
 int main() { return check::run_all("firmware"); }
+
+namespace {
+
+struct FarCan : CanPort {
+    std::vector<CanFrame> held;
+    std::size_t at = 0;
+    bool off = false;
+    bool transmit(const CanFrame&) override { return true; }
+    bool bus_off() override { return off; }
+    bool receive(CanFrame& f) override {
+        if (at >= held.size()) return false;
+        f = held[at++];
+        return true;
+    }
+};
+
+struct FarI2c : I2cPort {
+    std::vector<std::uint8_t> answer;
+    std::vector<bool> acknowledged;
+    int stops = 0;
+    bool held = false;
+    bool present = true;
+    bool line_held() override { return held; }
+    bool start(std::uint8_t, bool read) override { return present && read; }
+    bool write_byte(std::uint8_t) override { return true; }
+    std::uint8_t read_byte(bool acknowledge) override {
+        const std::size_t i = acknowledged.size();
+        acknowledged.push_back(acknowledge);
+        return i < answer.size() ? answer[i] : 0xFF;
+    }
+    void stop() override { ++stops; }
+};
+
+}  // namespace
+
+TEST(a_frame_of_the_chain_is_gathered_from_the_can_controller_and_other_identifiers_are_left_out) {
+    Settings s;
+    FarCan port;
+    CanDriver d(port, s);
+    const std::vector<std::uint8_t> frame = encode(Frame{3, kCmdStatus, 7, {1, 2, 3, 4, 5}});
+    std::vector<CanFrame> pieces = can_fragment(300, frame);
+    CHECK(pieces.size() == 2);
+    CanFrame other = pieces[0];
+    other.id = 301;
+    port.held = {other, pieces[0]};
+    CanReceive r = d.receive(300);
+    CHECK(!r.ok && std::string(r.why) == "incomplete" && r.errors == 0);
+    // the rest comes in a later call
+    port.held.push_back(pieces[1]);
+    r = d.receive(300);
+    CHECK(r.ok && r.frame == frame);
+    CHECK(std::string(d.receive(300).why) == "nothing");
+    // a piece out of order is an error and nothing comes out of it
+    port.held.push_back(pieces[1]);
+    r = d.receive(300);
+    CHECK(!r.ok && r.errors == 1);
+    port.off = true;
+    CHECK(std::string(d.receive(300).why) == "bus_off");
+}
+
+TEST(a_frame_of_the_chain_is_read_over_i2c_and_the_last_byte_is_not_acknowledged) {
+    Settings s;
+    FarI2c port;
+    I2cDriver d(port, s);
+    port.answer = encode(Frame{0, kCmdStatus | kReplyFlag, 9, {1, 2, 3}});
+    const I2cReceive r = d.read(17);
+    CHECK(r.ok && r.frame == port.answer && port.stops == 1);
+    CHECK(port.acknowledged.size() == port.answer.size() && !port.acknowledged.back() && port.acknowledged.front());
+    Decoder dec;
+    dec.push(r.frame);
+    Frame out;
+    CHECK(dec.next(out) && out.seq == 9);
+    // a head that is no frame: one more byte with no acknowledge, and the stop
+    FarI2c noise;
+    I2cDriver e(noise, s);
+    const I2cReceive n = e.read(17);
+    CHECK(!n.ok && std::string(n.why) == "bad_frame" && n.frame.empty() && noise.stops == 1);
+    CHECK(noise.acknowledged.size() == 7 && !noise.acknowledged.back());
+    FarI2c gone;
+    gone.present = false;
+    CHECK(std::string(I2cDriver(gone, s).read(17).why) == "no_ack" && gone.stops == 1);
+    FarI2c busy;
+    busy.held = true;
+    CHECK(std::string(I2cDriver(busy, s).read(17).why) == "bus_busy" && busy.stops == 0);
+    CHECK(std::string(e.read(3).why) == "bad_address");
+}
