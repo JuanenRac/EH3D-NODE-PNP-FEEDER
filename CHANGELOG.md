@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- The README now starts with the name and e-mail of the author.
+
 - **A frame of the chain is read from the CAN and the I2C bus (simulator only):** `CanDriver::receive` takes the CAN frames of one identifier from the controller and puts one frame of the chain together (frames of other identifiers are left out, a piece out of order is counted as an error, a frame cut short waits for the next call, a bus-off controller drops what was gathered), and `I2cDriver::read` reads the head, the payload and the check of a frame as the head says, does not acknowledge the last byte and always gives the stop. Simulated ports only: no controller, master or transceiver was tried.
 
 ## [0.0.6] - CAN and I2C drivers, the layer over the pins, the pick position from the camera, addresses from the order of the chain and the servo limits, all on the simulator
