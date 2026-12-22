@@ -173,7 +173,7 @@ EH3D-NODE-PNP-FEEDER/
 
 **Limiti noti oggi**
 
-* Non sono scritti firmware, driver del motore, sensore di nastro né transceiver del bus; il nastro e il rumore simulati sono inventati. L'indirizzo di un alimentatore è la sua posizione: l'indirizzamento automatico della catena non è scritto.
+* Non sono scritti firmware, driver del motore, sensore di nastro né transceiver del bus; il nastro e il rumore simulati sono inventati. L'indirizzo di un alimentatore è la sua posizione, salvo che `auto_address` sia attivo: allora la catena dà 1, 2, 3 nel suo ordine (su una linea simulata; non esiste alcun cablaggio).
 
 **Prossimi passi**
 

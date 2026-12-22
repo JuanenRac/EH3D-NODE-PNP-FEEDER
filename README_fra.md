@@ -173,7 +173,7 @@ EH3D-NODE-PNP-FEEDER/
 
 **Limites connues aujourd'hui**
 
-* Ni firmware, ni pilote de moteur, ni capteur de bande, ni émetteur-récepteur de bus ne sont écrits ; la bande et le bruit simulés sont inventés. L'adresse d'un alimentateur est son emplacement : l'adressage automatique de la chaîne n'est pas écrit.
+* Ni firmware, ni pilote de moteur, ni capteur de bande, ni émetteur-récepteur de bus ne sont écrits ; la bande et le bruit simulés sont inventés. L'adresse d'un alimentateur est son emplacement, sauf si `auto_address` est activé : la chaîne donne alors 1, 2, 3 dans son ordre (sur une ligne simulée ; aucun câblage n'existe).
 
 **Ensuite**
 

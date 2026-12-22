@@ -173,7 +173,7 @@ EH3D-NODE-PNP-FEEDER/
 
 **Known limits today**
 
-* No firmware, motor driver, tape sensor or bus transceiver is written; the simulated tape and noise are made up. The address of a feeder is its slot: the automatic addressing of the chain is not written.
+* No firmware, motor driver, tape sensor or bus transceiver is written; the simulated tape and noise are made up. The address of a feeder is its slot, unless `auto_address` is on: then the chain gives 1, 2, 3 in its order (on a simulated line; no wiring exists).
 
 **Next**
 

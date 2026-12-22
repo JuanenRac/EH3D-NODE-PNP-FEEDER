@@ -173,7 +173,7 @@ EH3D-NODE-PNP-FEEDER/
 
 **Limites conhecidos hoje**
 
-* Não há firmware, controlador do motor, sensor de fita nem transcetor do barramento escritos; a fita e o ruído simulados são inventados. O endereço de um alimentador é a sua posição: o endereçamento automático da cadeia não está escrito.
+* Não há firmware, controlador do motor, sensor de fita nem transcetor do barramento escritos; a fita e o ruído simulados são inventados. O endereço de um alimentador é a sua posição, a não ser que `auto_address` esteja ativo: então a cadeia dá 1, 2, 3 pela sua ordem (numa linha simulada; não existe cablagem).
 
 **A seguir**
 

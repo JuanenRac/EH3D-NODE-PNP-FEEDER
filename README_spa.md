@@ -173,7 +173,7 @@ EH3D-NODE-PNP-FEEDER/
 
 **Límites conocidos hoy**
 
-* No hay firmware, controlador de motor, sensor de cinta ni transceptor de bus escritos; la cinta y el ruido simulados son inventados. La dirección de un alimentador es su posición: el direccionamiento automático de la cadena no está escrito.
+* No hay firmware, controlador de motor, sensor de cinta ni transceptor de bus escritos; la cinta y el ruido simulados son inventados. La dirección de un alimentador es su posición, salvo que `auto_address` esté activo: entonces la cadena da 1, 2, 3 en su orden (en una línea simulada; no existe cableado).
 
 **Siguiente**
 

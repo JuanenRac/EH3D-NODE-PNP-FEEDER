@@ -173,7 +173,7 @@ EH3D-NODE-PNP-FEEDER/
 
 **Bekannte Grenzen heute**
 
-* Es sind weder Firmware noch Motortreiber, Gurtsensor oder Bus-Transceiver geschrieben; der simulierte Gurt und das Rauschen sind erfunden. Die Adresse eines Zuführers ist sein Platz: die automatische Adressierung der Kette ist nicht geschrieben.
+* Es sind weder Firmware noch Motortreiber, Gurtsensor oder Bus-Transceiver geschrieben; der simulierte Gurt und das Rauschen sind erfunden. Die Adresse eines Zuführers ist sein Platz, außer `auto_address` ist an: dann gibt die Kette 1, 2, 3 in ihrer Reihenfolge (auf einer simulierten Leitung; es gibt keine Verdrahtung).
 
 **Als Nächstes**
 
