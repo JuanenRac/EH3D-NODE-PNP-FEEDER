@@ -10,7 +10,7 @@
 #pragma once
 
 #ifndef PNP_FEEDER_VERSION
-#define PNP_FEEDER_VERSION "0.0.6"
+#define PNP_FEEDER_VERSION "0.0.7"
 #endif
 
 namespace pnp_feeder {
