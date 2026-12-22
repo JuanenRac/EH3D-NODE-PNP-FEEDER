@@ -119,6 +119,62 @@ TEST(the_token_goes_only_in_the_header_and_a_wrong_one_is_refused) {
     CHECK(r.node.handle("GET /api/feeder?slot=1&token=nope HTTP/1.1", "").status == 401);
 }
 
+TEST(a_source_that_sends_wrong_tokens_is_refused_for_a_while_and_the_wait_doubles) {
+    Settings s = with_token();
+    s.token_brake_tries = 3;
+    s.token_brake_first_wait_ms = 1000;
+    s.token_brake_max_wait_ms = 4000;
+    Rig r(s);
+    const std::string line = "GET /api/feeder?slot=1 HTTP/1.1";
+    const std::uint32_t a = 0x0A000001u, b = 0x0A000002u;
+    CHECK(r.node.handle(line, "bad1", a).status == 401);
+    CHECK(r.node.handle(line, "bad2", a).status == 401);
+    CHECK(r.node.handle(line, "bad3", a).status == 401);        // the third wrong one closes the door
+    CHECK(r.node.handle(line, "tok", a).status == 429);         // the right token does not open it now
+    CHECK(r.node.handle(line, "tok", b).status == 200);         // another source is not touched
+    CHECK(r.node.handle("GET /api/status HTTP/1.1", "", a).status == 200);   // the status is public
+    r.run_for(1100);
+    CHECK(r.node.handle(line, "tok", a).status == 200);         // the wait is over and a right token puts the count back
+    CHECK(r.node.handle(line, "bad1", a).status == 401);
+    CHECK(r.node.handle(line, "bad2", a).status == 401);
+    CHECK(r.node.handle(line, "bad3", a).status == 401);
+    r.run_for(1100);
+    CHECK(r.node.handle(line, "tok", a).status == 200);
+}
+
+TEST(a_refused_source_can_still_stop_the_node_and_a_brake_of_zero_tries_never_refuses) {
+    Settings s = with_token();
+    s.token_brake_tries = 1;
+    Rig r(s);
+    const std::uint32_t a = 0x0A000001u;
+    CHECK(r.node.handle("GET /api/feeder?slot=1 HTTP/1.1", "bad", a).status == 401);
+    CHECK(r.node.handle("GET /api/feeder?slot=1 HTTP/1.1", "tok", a).status == 429);
+    CHECK(r.node.handle("POST /api/feeder/stop HTTP/1.1", "", a).status == 200);
+    Settings z = with_token();
+    z.token_brake_tries = 0;
+    Rig q(z);
+    for (int i = 0; i < 40; ++i) CHECK(q.node.handle("GET /api/feeder?slot=1 HTTP/1.1", "bad", a).status == 401);
+    CHECK(q.node.handle("GET /api/feeder?slot=1 HTTP/1.1", "tok", a).status == 200);
+}
+
+TEST(a_stop_with_no_token_is_taken_at_a_limited_rate_and_the_setting_can_turn_it_off) {
+    Rig r(with_token());
+    CHECK(r.node.handle("POST /api/feeder/stop HTTP/1.1", "").status == 200);
+    CHECK(r.node.handle("POST /api/feeder/stop HTTP/1.1", "").status == 429);   // two within the gap
+    r.run_for(300);
+    CHECK(r.node.handle("POST /api/feeder/stop HTTP/1.1", "").status == 200);
+    CHECK(r.node.handle("POST /api/feeder/advance?slot=1 HTTP/1.1", "").status == 401);   // nothing else is open
+    Settings s = with_token();
+    s.open_stop = false;
+    Rig c(s);
+    CHECK(c.node.handle("POST /api/feeder/stop HTTP/1.1", "").status == 401);
+    CHECK(c.node.handle("POST /api/feeder/stop HTTP/1.1", "tok").status == 200);
+    Settings u = with_token();
+    u.open_stop_gap_ms = 0;
+    Rig d(u);
+    for (int i = 0; i < 5; ++i) CHECK(d.node.handle("POST /api/feeder/stop HTTP/1.1", "").status == 200);
+}
+
 TEST(an_advance_over_http_moves_the_tape_and_says_how_it_ended) {
     Rig r(with_token());
     Response a = r.post("/api/feeder/advance?slot=2&count=2");

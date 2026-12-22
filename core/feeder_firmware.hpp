@@ -404,7 +404,7 @@ inline std::string lower_text(std::string s) {
 
 /// Reads the bytes of one request (the request line and the headers, ending in an empty line) and gives them to the node. A request that is too long, that is not whole or that has
 /// a body is refused with its own status; the token is read only from `Authorization: Bearer`. Returns the bytes to send back.
-inline std::string serve_http(Node& node, const std::string& raw) {
+inline std::string serve_http(Node& node, const std::string& raw, std::uint32_t source = 0) {
     if (raw.size() > kMaxRequestBytes) return http_bytes({413, error_body("too_large")});
     const std::size_t head_end = raw.find("\r\n\r\n");
     if (head_end == std::string::npos) return http_bytes({400, error_body("bad_request")});
@@ -426,7 +426,7 @@ inline std::string serve_http(Node& node, const std::string& raw) {
         }
         pos = end + 2;
     }
-    return http_bytes(node.handle(line, bearer));
+    return http_bytes(node.handle(line, bearer, source));
 }
 
 /// The settings kept in storage: a text that cannot be read at all gives the defaults and says so; a text with problems keeps what was good (the token is never in the text).

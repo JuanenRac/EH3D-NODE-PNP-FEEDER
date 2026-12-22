@@ -93,9 +93,86 @@ inline std::string error_body(const char* error, const char* key = nullptr) {
     return w.str();
 }
 
+/// The brake on wrong tokens, kept for each source (the address a request came from; 0 when the transport does not say): after `free_tries` wrong tokens in a row from one source the
+/// node refuses that source for a wait that doubles with every further wrong token (up to `max_wait_ms`); a right token puts it back. 0 free tries is no brake. Eight sources are
+/// kept; when they are all busy the one used longest ago is forgotten, a refused one last. The clock is the node's own millisecond counter, and may wrap.
+class SourceBrake {
+public:
+    struct Rules {
+        std::uint32_t free_tries = 5;
+        std::uint32_t first_wait_ms = 1000;
+        std::uint32_t max_wait_ms = 300000;
+    };
+    SourceBrake() = default;
+    explicit SourceBrake(const Rules& rules) : rules_(rules) {}
+
+    /// True while this source is refused without its token being looked at.
+    bool locked(std::uint32_t source, std::uint32_t now_ms) const {
+        for (const Slot& s : slots_)
+            if (s.used && s.source == source) return s.locked && static_cast<std::int32_t>(s.until_ms - now_ms) > 0;
+        return false;
+    }
+
+    /// A wrong token from this source.
+    void failed(std::uint32_t source, std::uint32_t now_ms) {
+        if (rules_.free_tries == 0) return;
+        Slot& s = slot_for(source);
+        s.seq = ++clock_;
+        if (s.failures < 0xFFFFFFFFu) ++s.failures;
+        if (s.failures < rules_.free_tries) return;
+        std::uint32_t wait = rules_.first_wait_ms == 0 ? 1 : rules_.first_wait_ms;
+        const std::uint32_t max_wait = rules_.max_wait_ms < wait ? wait : rules_.max_wait_ms;
+        for (std::uint32_t i = rules_.free_tries; i < s.failures && wait < max_wait; ++i) wait = wait > max_wait / 2 ? max_wait : wait * 2;
+        s.until_ms = now_ms + wait;
+        s.locked = true;
+    }
+
+    /// The right token from this source: its count starts again.
+    void succeeded(std::uint32_t source) {
+        for (Slot& s : slots_)
+            if (s.used && s.source == source) s = Slot{};
+    }
+
+    std::uint32_t failures(std::uint32_t source) const {
+        for (const Slot& s : slots_)
+            if (s.used && s.source == source) return s.failures;
+        return 0;
+    }
+
+private:
+    struct Slot {
+        bool used = false;
+        bool locked = false;
+        std::uint32_t source = 0;
+        std::uint32_t failures = 0;
+        std::uint32_t until_ms = 0;
+        std::uint32_t seq = 0;
+    };
+    Slot& slot_for(std::uint32_t source) {
+        Slot* free_slot = nullptr;
+        Slot* oldest = nullptr;
+        for (Slot& s : slots_) {
+            if (s.used && s.source == source) return s;
+            if (!s.used) { if (free_slot == nullptr) free_slot = &s; continue; }
+            if (oldest == nullptr || (oldest->locked && !s.locked) || (oldest->locked == s.locked && s.seq < oldest->seq)) oldest = &s;
+        }
+        Slot& s = free_slot != nullptr ? *free_slot : *oldest;
+        s = Slot{};
+        s.used = true;
+        s.source = source;
+        return s;
+    }
+    Rules rules_;
+    Slot slots_[8];
+    std::uint32_t clock_ = 0;
+};
+
 class Node {
 public:
-    Node(const Settings& settings, Bus& bus) : cfg_(settings), bus_(bus), ctrl_(bus, cfg_) {
+    Node(const Settings& settings, Bus& bus)
+        : cfg_(settings), bus_(bus), ctrl_(bus, cfg_),
+          brake_(SourceBrake::Rules{static_cast<std::uint32_t>(settings.token_brake_tries), static_cast<std::uint32_t>(settings.token_brake_first_wait_ms),
+                                    static_cast<std::uint32_t>(settings.token_brake_max_wait_ms)}) {
         ctrl_.while_waiting([this] {
             watch();  // before anything new is heard: a silence that is already too long is a loss
             if (moving_) bus_.listen();
@@ -127,18 +204,39 @@ public:
         }
     }
 
-    Response handle(const std::string& request_line, const std::string& bearer) {
+    /// `source` is the address the request came from (as a number; 0 when the transport does not say): the brake on wrong tokens is kept for each source.
+    Response handle(const std::string& request_line, const std::string& bearer, std::uint32_t source = 0) {
         Request r;
         if (!parse_request_line(request_line, r)) return {400, error_body("bad_request")};
         const bool status = r.path == "/api/status";
         if (status && r.method != "GET") return {405, error_body("bad_method")};
         if (!status && !known(r)) return {404, error_body("not_found")};
-        const bool authorized = !cfg_.token.empty() && eh3d::auth::same_text(cfg_.token, bearer);   // only the header: a token in the address would stay in logs and proxies
+        const std::uint32_t now = bus_.now_ms();
+        const bool stop_order = r.path == "/api/feeder/stop" && r.method == "POST";
+        // a source that sent too many wrong tokens is refused for a while, whatever token it sends now (the right one included: it must not tell a guess from the answer); the stop and the
+        // status are still answered, because a stop only makes the node safer and the status is public
+        const bool locked = brake_.locked(source, now);
+        if (locked && !status && !(stop_order && cfg_.open_stop)) return {429, error_body("too_many_attempts")};
+        const bool authorized = !locked && !cfg_.token.empty() && eh3d::auth::same_text(cfg_.token, bearer);   // only the header: a token in the address would stay in logs and proxies
         if (authorized) {
             watch();  // a silence that was already too long is judged before this request counts
             server_seen_ = bus_.now_ms();
+            brake_.succeeded(source);
+        } else if (!locked && !cfg_.token.empty() && !bearer.empty()) {
+            brake_.failed(source, now);   // a token was presented and it is wrong: that is a guess
         }
         if (status) return {200, status_json()};
+        if (!authorized && stop_order && cfg_.open_stop) {
+            // a stop needs no token: it only makes the node safer. It does not count as hearing the server (that needs the token), and two of them are not taken closer than the gap of the settings
+            if (cfg_.open_stop_gap_ms > 0 && open_stop_seen_ && static_cast<std::uint32_t>(now - open_stop_at_) < static_cast<std::uint32_t>(cfg_.open_stop_gap_ms))
+                return {429, error_body("too_many_requests")};
+            open_stop_seen_ = true;
+            open_stop_at_ = now;
+            ctrl_.halt();
+            eh3d::json::Writer w;
+            w.begin_object().field("ok", true).end_object();
+            return {200, w.str()};
+        }
         if (!authorized) return {401, error_body("unauthorized")};
         if (r.path == "/api/feeder") {
             if (r.method != "GET") return {405, error_body("bad_method")};
@@ -325,6 +423,9 @@ private:
     Settings cfg_;
     Bus& bus_;
     Controller ctrl_;
+    SourceBrake brake_;
+    std::uint32_t open_stop_at_ = 0;     // when the last stop with no token was taken
+    bool open_stop_seen_ = false;
     bool safe_ = false;
     bool moving_ = false;
     std::string safe_reason_;

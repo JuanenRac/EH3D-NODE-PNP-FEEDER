@@ -33,6 +33,9 @@ constexpr int kMaxSlots = 32;
 /// The 7-bit addresses 0x00 to 0x07 and 0x78 to 0x7F are reserved by the I2C standard: a feeder may sit on 0x08 to 0x77 only.
 constexpr int kI2cFirstUsable = 0x08;
 constexpr int kI2cLastUsable = 0x77;
+/// The shortest token a node takes (a token of one character is guessed at the speed of the network); a node with no token refuses every order that moves or changes something.
+constexpr std::size_t kMinTokenLength = 8;
+
 /// The longest frame of `eh3d.feeder/1`: the start byte, five header bytes, 32 payload bytes and the CRC.
 constexpr int kMaxFrameBytes = 1 + 5 + 32 + 2;
 
@@ -41,6 +44,13 @@ struct Settings {
     std::string name = "pnp-feeder";
     std::string token;                       // write-only: never shown, never logged; empty: the node refuses every command that changes something
     std::uint16_t port = 80;                 // 1..65535
+    // the guard on the token: the node refuses a source that has sent too many wrong tokens, for a wait that doubles with every further one
+    int token_brake_tries = 5;               // 0..100: wrong tokens in a row from one source before it is refused for a while; 0 = no brake
+    int token_brake_first_wait_ms = 1000;    // 100..60000
+    int token_brake_max_wait_ms = 300000;    // 1000..3600000
+    // a stop only makes the node safer, so it is taken with no token (at a limited rate); off: it needs the token like every other order
+    bool open_stop = true;
+    int open_stop_gap_ms = 250;              // 0..10000: the least time between two stops that carry no token; 0 = no limit
     // the chain of feeders
     int slots = 8;                           // 1..32 feeders on the chain
     int pitch_mm = 4;                        // 2, 4, 8, 12 or 16: how far one advance moves the tape
@@ -160,7 +170,12 @@ inline std::vector<Problem> parse_settings(const std::string& text, Settings& s)
         if (cfg::split_line(text.substr(pos, end - pos), key, v)) {
             long long n = 0;
             if (key == "name") { if (detail::name_ok(v)) s.name = v; else out.push_back({key, "bad_value"}); }
-            else if (key == "token") { if (v.size() <= 64) s.token = v; else out.push_back({key, "out_of_range"}); }
+            else if (key == "token") { if (v.empty() || (v.size() >= kMinTokenLength && v.size() <= 64)) s.token = v; else out.push_back({key, "out_of_range"}); }   // 8 to 64 characters, or none
+            else if (key == "token_brake_tries") detail::set_int(key, v, 0, 100, s.token_brake_tries, out);
+            else if (key == "token_brake_first_wait_ms") detail::set_int(key, v, 100, 60000, s.token_brake_first_wait_ms, out);
+            else if (key == "token_brake_max_wait_ms") detail::set_int(key, v, 1000, 3600000, s.token_brake_max_wait_ms, out);
+            else if (key == "open_stop") detail::set_bool(key, v, s.open_stop, out);
+            else if (key == "open_stop_gap_ms") detail::set_int(key, v, 0, 10000, s.open_stop_gap_ms, out);
             else if (key == "port") { if (cfg::parse_int(v, 1, 65535, n)) s.port = static_cast<std::uint16_t>(n); else out.push_back({key, "out_of_range"}); }
             else if (key == "slots") detail::set_int(key, v, 1, 32, s.slots, out);
             else if (key == "pitch_mm") { if (cfg::parse_int(v, 1, 100, n) && valid_pitch(n)) s.pitch_mm = static_cast<int>(n); else out.push_back({key, "bad_value"}); }
@@ -236,7 +251,12 @@ inline std::string settings_text(const Settings& s) {
                   s.server_lost_ms, s.advance_timeout_ms, s.bus_retries, s.offline_after, bus_text(s.bus), s.reply_timeout_ms, s.rs485_baud, s.rs485_turnaround_us, s.can_bitrate,
                   s.can_id_base, s.i2c_clock_hz, s.i2c_base_addr, s.i2c_stretch_limit_us, s.fault_window, s.fault_limit,
                   s.pick_fix_enabled ? 1 : 0, s.pick_fix_gain, s.pick_fix_max_mm, s.pick_fix_reject_mm);
-    return b;
+    std::string text = b;
+    char g[240];
+    std::snprintf(g, sizeof g, "token_brake_tries = %d\ntoken_brake_first_wait_ms = %d\ntoken_brake_max_wait_ms = %d\nopen_stop = %d\nopen_stop_gap_ms = %d\n", s.token_brake_tries,
+                  s.token_brake_first_wait_ms, s.token_brake_max_wait_ms, s.open_stop ? 1 : 0, s.open_stop_gap_ms);
+    text += g;
+    return text;
 }
 
 }  // namespace pnp_feeder

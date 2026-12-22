@@ -5,7 +5,7 @@
 # --- the link ---
 name = pnp-feeder             # lower case letters, digits and hyphens, up to 32
 port = 80                     # 1 to 65535
-# token = ...                 # the node refuses every request that moves or changes something until it has one (up to 64 characters). Never written back.
+# token = ...                 # the node refuses every request that moves or changes something until it has one (8 to 64 characters). Never written back.
 
 # --- the chain of feeders ---
 slots = 8                     # 1 to 32 feeders on the chain
@@ -51,3 +51,10 @@ i2c_stretch_limit_us = 5000   # 100 to 100000 (i2c): a feeder that holds the clo
 # --- the automatic stop of a bad feeder ---
 fault_window = 6              # 2 to 32: the last advances that are looked at
 fault_limit = 3               # 1 to the window: this many faults in the window disable the feeder until a person re-enables it
+
+# --- the guard on the token: the node refuses a source for a while after wrong tokens, and takes a stop with no token ---
+token_brake_tries = 5         # 0 to 100: wrong tokens in a row from one source before it is refused for a while; 0 = no brake
+token_brake_first_wait_ms = 1000   # 100 to 60000: the first wait; it doubles with every further wrong token
+token_brake_max_wait_ms = 300000   # 1000 to 3600000: the longest wait
+open_stop = 1                 # 1: a stop is taken with no token (it only makes the node safer); 0: a stop needs the token like every other order
+open_stop_gap_ms = 250        # 0 to 10000: the least time between two stops that carry no token; 0 = no limit

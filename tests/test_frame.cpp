@@ -176,7 +176,7 @@ TEST(the_settings_text_is_read_back_the_same_and_never_holds_the_token) {
     s.slots = 12; s.pitch_mm = 8; s.actuator = Actuator::Servo; s.retract_enabled = true; s.motion_mm_per_s = 12.5; s.fault_window = 10; s.fault_limit = 4;
     std::string text = settings_text(s);
     CHECK(text.find("secret-token") == std::string::npos);
-    CHECK(text.find("token") == std::string::npos);
+    CHECK(text.find("token =") == std::string::npos);
     Settings back;
     CHECK(parse_settings(text, back).empty());
     CHECK(back.slots == 12 && back.pitch_mm == 8 && back.actuator == Actuator::Servo && back.retract_enabled && back.motion_mm_per_s == 12.5 && back.fault_window == 10 && back.fault_limit == 4);
@@ -185,9 +185,25 @@ TEST(the_settings_text_is_read_back_the_same_and_never_holds_the_token) {
 
 TEST(the_token_is_read_but_limited) {
     Settings s;
-    CHECK(parse_settings("token = abc123\n", s).empty() && s.token == "abc123");
+    CHECK(parse_settings("token = abcd1234\n", s).empty() && s.token == "abcd1234");
+    CHECK(!parse_settings("token = abc123\n", s).empty() && s.token == "abcd1234");   // fewer than 8 characters is refused
+    CHECK(parse_settings("token =\n", s).empty() && s.token.empty());                  // none at all is allowed: the node then refuses what moves
+    CHECK(parse_settings("token = abcd1234\n", s).empty());
     std::string long_token(65, 'x');
-    CHECK(!parse_settings("token = " + long_token + "\n", s).empty() && s.token == "abc123");
+    CHECK(!parse_settings("token = " + long_token + "\n", s).empty() && s.token == "abcd1234");
+}
+
+TEST(the_guard_on_the_token_is_read_in_range_and_written_back) {
+    Settings s;
+    CHECK(s.token_brake_tries == 5 && s.open_stop && s.open_stop_gap_ms == 250);
+    CHECK(parse_settings("token_brake_tries = 9\ntoken_brake_first_wait_ms = 500\ntoken_brake_max_wait_ms = 60000\nopen_stop = off\nopen_stop_gap_ms = 40\n", s).empty());
+    CHECK(s.token_brake_tries == 9 && s.token_brake_first_wait_ms == 500 && s.token_brake_max_wait_ms == 60000 && !s.open_stop && s.open_stop_gap_ms == 40);
+    CHECK(!parse_settings("token_brake_tries = 101\n", s).empty() && s.token_brake_tries == 9);
+    CHECK(!parse_settings("token_brake_first_wait_ms = 10\n", s).empty() && s.token_brake_first_wait_ms == 500);
+    CHECK(!parse_settings("open_stop_gap_ms = 20000\n", s).empty() && s.open_stop_gap_ms == 40);
+    Settings t;
+    CHECK(parse_settings(settings_text(s), t).empty());
+    CHECK(t.token_brake_tries == 9 && t.token_brake_first_wait_ms == 500 && t.token_brake_max_wait_ms == 60000 && !t.open_stop && t.open_stop_gap_ms == 40);
 }
 
 TEST(the_example_file_is_the_defaults_names_every_key_and_has_no_problem) {
@@ -210,7 +226,7 @@ TEST(a_comment_after_a_value_is_cut_off_and_a_hash_in_a_token_is_not_possible) {
     Settings s;
     CHECK(parse_settings("slots = 5   # a comment\n", s).empty() && s.slots == 5);
     Settings t;
-    CHECK(parse_settings("token = abc#def\n", t).empty() && t.token == "abc");
+    CHECK(parse_settings("token = abcdefgh#def\n", t).empty() && t.token == "abcdefgh");
 }
 
 int main() { return check::run_all("frame"); }

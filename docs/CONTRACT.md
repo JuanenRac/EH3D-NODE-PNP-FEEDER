@@ -59,12 +59,18 @@ They need the token (a node with no token refuses them with `401`). A word that 
 * `POST /api/feeder/count?slot=N&n=K` says how many advances are left in the tape (0 to 65534).
 * `POST /api/feeder/pitch?slot=N&mm=P` sets the pitch of one feeder (2, 4, 8, 12 or 16), when it is still.
 * `POST /api/feeder/ack?slot=N[&reenable=1]` clears a fault whose cause is gone (`still_active` while it is there); `reenable=1` is needed for a feeder disabled by too many faults. Without a slot it clears the safe state of the node (`cleared`, or `not_held`).
-* `POST /api/feeder/stop` stops every feeder at once, also while an advance is waited for.
+* `POST /api/feeder/stop` stops every feeder at once, also while an advance is waited for. It is the one order that is taken with no token (setting `open_stop`, on by default, because a stop only makes the node safer), at most once every `open_stop_gap_ms` (250 by default; a stop that comes sooner is a `429` with `too_many_requests`); a stop with no token does not count as hearing the server, so the silence of the server goes on being watched. With `open_stop` off it needs the token like the others. A stop with the token is never limited.
 * While an advance is waited for, reads are answered and `POST /api/feeder/stop` is carried out; any other order answers `409` with `busy`. The transport has to hand the node what arrives in that time (`Bus::listen`).
 * A request line without its HTTP version is a line cut short and answers `400`, and so does a field that is named and cannot be read (`slot=`, `count=`): it is never taken as left out.
 * `POST /api/discover` asks every slot again who is there.
 
 The server's own routes and codes (for example `409 pnp_feeder_short`) are not changed by this node.
+
+## The token and the guard on it
+
+The token is 8 to 64 characters (a shorter one is refused when the settings are read: `out_of_range`); with none the node refuses every order that moves or changes something. The token travels in a header of plain HTTP, so the node is meant for the network of the workshop, not for the Internet.
+
+A wrong token is counted for the source it came from (the address of the request; the firmware hands it to `Node::handle`). After `token_brake_tries` wrong tokens in a row (5 by default; 0 is no brake) that source is refused for `token_brake_first_wait_ms` (1000), and the wait doubles with every further wrong token up to `token_brake_max_wait_ms` (300000). While a source is refused every request but the status (public) and the stop answers `429` with `{"error":"too_many_attempts"}`, and the token is not even looked at, so the right one does not tell a guess from the answer; a right token puts the source back. Eight sources are kept at a time.
 
 ## The self-check
 

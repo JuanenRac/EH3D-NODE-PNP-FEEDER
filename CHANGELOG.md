@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Security
+
+- **The token has a least length and a brake on it:** a token must be 8 to 64 characters (or none, and then the node refuses what moves). A source that sends `token_brake_tries` (5) wrong tokens in a row is refused with `429` for `token_brake_first_wait_ms` (1 s), doubling up to `token_brake_max_wait_ms` (300 s); the right token puts the count back. The firmware hands the address of the request to `Node::handle`. Tests cover the doubling, the other sources, the stop of a refused source and a brake of zero tries.
+- **A stop needs no token (setting `open_stop`, on):** `POST /api/feeder/stop` is taken with no token, at most once every `open_stop_gap_ms` (250 ms), and does not count as hearing the server. Off, it needs the token like the other orders.
+
 ### Changed
 
 - The "what is not written" note of the README (eight languages) no longer says that the automatic addressing of the chain is not written: it is written and off by default (`auto_address`), on a simulated line.
