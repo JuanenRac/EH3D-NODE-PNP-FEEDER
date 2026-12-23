@@ -1,0 +1,66 @@
+# EH3D-NODE-PNP-FEEDER: guía de cableado y grabación
+
+[English](WIRING_AND_FLASHING.md) · **Español** · [Deutsch](WIRING_AND_FLASHING_deu.md) · [Français](WIRING_AND_FLASHING_fra.md) · [Italiano](WIRING_AND_FLASHING_ita.md) · [日本語](WIRING_AND_FLASHING_jpn.md) · [中文](WIRING_AND_FLASHING_zho.md) · [Português](WIRING_AND_FLASHING_por.md)
+
+[Manual de usuario](USER_MANUAL_spa.md)
+
+> **Nada de lo que se describe aquí se ha probado en una placa, un módulo ni una máquina.** Todo sale del código fuente, de sus ajustes y de los ficheros publicados. Compruebe cada pin con el esquema de su placa y con un polímetro, quite la herramienta y tenga una mano en el interruptor general. Nada de esto es un sistema de seguridad.
+
+*Traducción sin revisión de un hablante nativo; la referencia es la página en inglés.*
+
+La lógica del nodo de los alimentadores de cinta de una máquina pick and place.
+
+## 1. Qué necesita
+
+- Un ordenador con compilador C++17 y CMake 3.16 o posterior. Ningún hardware.
+
+## 2. Placa y alimentación
+
+**No hay firmware para este nodo: todavía no hay nada que grabar ni que cablear.** La placa controladora (se prevé un módulo ESP32-S3), los controladores, motores, sensores y fuente no están elegidos, y no se ha construido ninguna placa.
+
+## 3. Cableado: entradas y salidas
+
+Lo que sigue es la forma preliminar del hardware ([HARDWARE.md](HARDWARE.md)), no un esquema de cableado:
+
+| `bus` | Notas |
+|---|---|
+| rs485 | un par trenzado, semidúplex, transceptor con DE/RE, terminación en los dos extremos |
+| can | un par trenzado, transceptor, terminación en los dos extremos |
+| i2c | reloj y datos con resistencias de subida, distancias cortas |
+
+Hasta 32 alimentadores. Con `auto_address` hay además una línea de alimentador a alimentador; su pin y niveles no están decididos.
+
+## 4. Parada física
+
+- **No hay ninguna entrada de parada física definida.** La orden de parada y el estado seguro son software, ejecutado en un simulador.
+- En una máquina real la parada de emergencia física debe cortar motores, bomba y variadores por sí misma.
+
+## 5. Grabación del firmware
+
+No se publica ningún binario. La release 0.0.7 contiene el código fuente: descargue `eh3d-node-pnp-feeder-0.0.7-source.zip` y `eh3d-node-pnp-feeder-0.0.7-source.zip.sha256` de la última release de este repositorio.
+
+Compruebe la descarga en PowerShell. Los dos valores deben ser iguales; si no, no use el fichero.
+
+```powershell
+(Get-FileHash .\eh3d-node-pnp-feeder-0.0.7-source.zip -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-feeder-0.0.7-source.zip.sha256
+```
+
+## 6. Primer arranque
+
+Descomprima el fichero y, en su carpeta, compile y ejecute la lógica contra el simulador:
+
+```powershell
+cmake -S tests -B build/host
+cmake --build build/host
+ctest --test-dir build/host --output-on-failure
+```
+
+## 7. Cómo comprobarlo
+
+`ctest` debe informar de que todas las pruebas pasan. Esto comprueba la lógica en un ordenador, nada del hardware. Las pruebas de banco para cuando exista el hardware están en [HARDWARE.md](HARDWARE.md).
+
+## 8. Lo que no se sabe
+
+- La placa, todos los pines, las tensiones, los conectores y la alimentación.
+- Los motores, sensores y controladores y, por tanto, todo valor que dependa de ellos.

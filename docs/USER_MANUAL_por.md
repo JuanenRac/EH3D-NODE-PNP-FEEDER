@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · **Português**
 
+**[Guia de cablagem e gravação](WIRING_AND_FLASHING_por.md)**
+
 A lógica de um nó para os alimentadores de fita de uma máquina pick and place: até 32 alimentadores em cadeia (RS-485, CAN ou I2C). Avança a fita pelo seu passo, conta peças, vigia alvéolo, tensão e película, retém uma falha num encravamento e para se perder o servidor.
 
 Estado: **só simulador. Não há firmware para gravar e nada foi ligado a motor, sensor ou bus.**
@@ -37,7 +39,7 @@ ctest --test-dir build/host --output-on-failure
 
 Este nó não tem painel web nem ecrã.
 
-## O ecrã não oferece API. Chama o EH3D-SERVER (porta 18200) para frota, trabalhos e paragens; entre os pedidos:
+## Interfaces
 
 Estes pedidos são respondidos pela lógica do nó no simulador; nenhum programa servidor nem firmware os serve ainda. Uma linha JSON por resposta; token como `Authorization: Bearer`. CONTRACT.md lista todos os campos.
 
@@ -147,6 +149,6 @@ Recusas dos pedidos:
 - Um bus de cada vez; a correção de recolha não é alimentada por nenhuma câmara.
 - HTTP em claro: só rede de oficina.
 
-## Imagem, toque, som, cartão, entrada de paragem, rede, ligação ao servidor, atualização e recuo: nada correu num módulo.
+## Não experimentado em hardware
 
 Nada. Os ensaios de bancada F-01 a F-17 em HARDWARE.md dizem o que executar no primeiro alimentador real.

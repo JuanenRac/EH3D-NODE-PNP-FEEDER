@@ -1,0 +1,66 @@
+# EH3D-NODE-PNP-FEEDER: 配線と書き込みのガイド
+
+[English](WIRING_AND_FLASHING.md) · [Español](WIRING_AND_FLASHING_spa.md) · [Deutsch](WIRING_AND_FLASHING_deu.md) · [Français](WIRING_AND_FLASHING_fra.md) · [Italiano](WIRING_AND_FLASHING_ita.md) · **日本語** · [中文](WIRING_AND_FLASHING_zho.md) · [Português](WIRING_AND_FLASHING_por.md)
+
+[ユーザーマニュアル](USER_MANUAL_jpn.md)
+
+> **ここに書かれていることは、基板、モジュール、機械のいずれでも試していません。** すべてソースコード、その設定、公開ファイルに基づきます。各ピンは基板の回路図とテスターで確認し、工具を外し、主電源スイッチに手を添えてください。これらは安全装置ではありません。
+
+*ネイティブによる確認を受けていない翻訳です。正本は英語版です。*
+
+ピックアンドプレース機のテープフィーダー用ノードのロジックです。
+
+## 1. 必要なもの
+
+- C++17 コンパイラーと CMake 3.16 以降が入ったコンピューター。ハードウェアは不要です。
+
+## 2. 基板と電源
+
+**このノードのファームウェアはありません。書き込むものも配線するものもまだありません。** 制御基板（ESP32-S3 モジュールを想定）、ドライバー、モーター、センサー、電源は未選定で、基板は作られていません。
+
+## 3. 配線: 入力と出力
+
+以下はハードウェアの暫定的な形（[HARDWARE.md](HARDWARE.md)）で、配線図ではありません:
+
+| `bus` | 備考 |
+|---|---|
+| rs485 | ツイストペア 1 組、半二重、DE/RE 付きトランシーバー、両端終端 |
+| can | ツイストペア 1 組、トランシーバー、両端終端 |
+| i2c | プルアップ付きのクロックとデータ、短距離 |
+
+フィーダーは最大 32 台。`auto_address` ではフィーダー間をつなぐ線がもう 1 本必要で、そのピンとレベルは未定です。
+
+## 4. 物理停止
+
+- **物理停止入力は定義されていません。** 停止要求と安全状態はシミュレーター上で動くソフトウェアです。
+- 実機ではハードウェアの非常停止がそれ自体でモーター、ポンプ、駆動部を遮断する必要があります。
+
+## 5. ファームウェアの書き込み
+
+バイナリーは公開していません。リリース 0.0.7 はソースコードです。このリポジトリの最新リリースから `eh3d-node-pnp-feeder-0.0.7-source.zip` と `eh3d-node-pnp-feeder-0.0.7-source.zip.sha256` をダウンロードします。
+
+PowerShell でダウンロードを確認します。2 つの値が一致しない場合、そのファイルは使わないでください。
+
+```powershell
+(Get-FileHash .\eh3d-node-pnp-feeder-0.0.7-source.zip -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-feeder-0.0.7-source.zip.sha256
+```
+
+## 6. 初回起動
+
+アーカイブを展開し、そのフォルダーでロジックをビルドしてシミュレーターで実行します:
+
+```powershell
+cmake -S tests -B build/host
+cmake --build build/host
+ctest --test-dir build/host --output-on-failure
+```
+
+## 7. 確認方法
+
+`ctest` がすべてのテストの成功を報告すること。これはコンピューター上のロジックの確認で、ハードウェアについては何も示しません。ハードウェアができた後のベンチ試験は [HARDWARE.md](HARDWARE.md) にあります。
+
+## 8. 分かっていないこと
+
+- 基板、すべてのピン、電圧、コネクター、電源。
+- モーター、センサー、ドライバー、したがってそれらに依存するすべての値。

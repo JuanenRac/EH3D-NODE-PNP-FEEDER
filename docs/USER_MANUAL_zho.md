@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · **中文** · [Português](USER_MANUAL_por.md)
 
+**[接线与烧录指南](WIRING_AND_FLASHING_zho.md)**
+
 贴片机带式供料器节点的逻辑：一条链上最多 32 个供料器（RS-485、CAN 或 I2C）。按步距送带、计数、监视料穴、张力和盖带，卡料时锁定故障，失去服务器时停止。
 
 现状：**仅有模拟器。没有可刷写的固件，也从未接过电机、传感器或总线。**
@@ -37,7 +39,7 @@ ctest --test-dir build/host --output-on-failure
 
 本节点没有网页面板，也没有屏幕。
 
-## 屏幕本身不提供 API。它调用 EH3D-SERVER（端口 18200）读取设备、任务和停机，请求包括：
+## 接口
 
 这些请求由模拟器中的节点逻辑应答；目前没有服务程序或固件对外提供。每个应答一行 JSON；令牌用 `Authorization: Bearer`。全部字段见 CONTRACT.md。
 
@@ -147,6 +149,6 @@ ctest --test-dir build/host --output-on-failure
 - 一次只用一种总线；取料位置校正没有相机数据来源。
 - 明文 HTTP：仅限车间网络。
 
-## 显示、触摸、声音、存储卡、急停输入、网络、服务器连接、升级与回退：均未在模组上运行过。
+## 未在硬件上验证
 
 全部。HARDWARE.md 中的台架测试 F-01 至 F-17 说明首个实机供料器需要做什么。

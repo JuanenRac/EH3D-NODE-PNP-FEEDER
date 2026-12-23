@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · **Français** · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
 
+**[Guide de câblage et de flashage](WIRING_AND_FLASHING_fra.md)**
+
 La logique d'un nœud pour les alimentateurs à bande d'une machine de placement : jusqu'à 32 alimentateurs en chaîne (RS-485, CAN ou I2C). Il avance la bande de son pas, compte les pièces, surveille alvéole, tension et film, retient un défaut au bourrage et s'arrête s'il perd le serveur.
 
 État : **simulateur seulement. Aucun firmware à flasher, et rien n'a été relié à un moteur, un capteur ou un bus.**
@@ -37,7 +39,7 @@ ctest --test-dir build/host --output-on-failure
 
 Ce nœud n'a ni panneau web ni écran.
 
-## L'écran n'offre pas d'API. Il appelle EH3D-SERVER (port 18200) pour la flotte, les travaux et les arrêts ; entre autres :
+## Interfaces
 
 La logique du nœud répond à ces requêtes dans le simulateur ; aucun programme serveur ni firmware ne les sert encore. Une ligne JSON par réponse ; jeton en `Authorization: Bearer`. CONTRACT.md liste tous les champs.
 
@@ -147,6 +149,6 @@ Refus des requêtes :
 - Un bus à la fois ; la correction de prise n'est nourrie par aucune caméra.
 - HTTP en clair : réseau d'atelier seulement.
 
-## Affichage, tactile, son, carte, entrée d'arrêt, réseau, liaison serveur, mise à jour et retour arrière : rien n'a tourné sur un module.
+## Pas essayé sur du matériel
 
 Rien. Les essais d'établi F-01 à F-17 de HARDWARE.md disent quoi faire sur le premier alimentateur réel.

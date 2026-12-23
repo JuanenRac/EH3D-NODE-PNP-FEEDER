@@ -2,6 +2,8 @@
 
 **English** · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
 
+**[Wiring and flashing guide](WIRING_AND_FLASHING.md)**
+
 The logic of a node for the tape feeders of a pick-and-place machine: up to 32 feeders on a chain (RS-485, CAN or I2C). It advances the tape by its pitch, counts parts, watches pocket, tension and cover film, holds a fault on a jam and stops when it loses the server.
 
 Status: **simulator only. There is no firmware to flash, and nothing has been connected to a motor, sensor or bus.**
@@ -37,7 +39,7 @@ ctest --test-dir build/host --output-on-failure
 
 There is no web panel and no screen for this node.
 
-## The screen offers no API. It calls EH3D-SERVER (port 18200) for the fleet, jobs and stops; among its requests:
+## Interfaces
 
 These requests are answered by the node logic in the simulator; no server program or firmware serves them yet. One line of JSON per answer; token as `Authorization: Bearer`. CONTRACT.md lists every field.
 
@@ -147,6 +149,6 @@ Refusals of the requests:
 - One bus at a time; pick-position correction is not fed by any camera.
 - Plain HTTP: workshop network only.
 
-## Display, touch, sound, card, stop input, network, server connection, update and rollback: nothing has run on a module.
+## Not tried on hardware
 
 Nothing. Bench tests F-01 to F-17 in HARDWARE.md say what to run on the first real feeder.

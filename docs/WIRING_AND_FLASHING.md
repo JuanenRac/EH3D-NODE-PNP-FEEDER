@@ -1,0 +1,64 @@
+# EH3D-NODE-PNP-FEEDER: wiring and flashing guide
+
+**English** · [Español](WIRING_AND_FLASHING_spa.md) · [Deutsch](WIRING_AND_FLASHING_deu.md) · [Français](WIRING_AND_FLASHING_fra.md) · [Italiano](WIRING_AND_FLASHING_ita.md) · [日本語](WIRING_AND_FLASHING_jpn.md) · [中文](WIRING_AND_FLASHING_zho.md) · [Português](WIRING_AND_FLASHING_por.md)
+
+[User manual](USER_MANUAL.md)
+
+> **Nothing described here has been tried on a board, a module or a machine.** Everything comes from the source code, its settings and the published files. Check every pin against the schematic of your board and with a meter, take the tool out and keep a hand on the mains switch. None of this is a safety system.
+
+The logic of the node for the tape feeders of a pick and place machine.
+
+## 1. What you need
+
+- A computer with a C++17 compiler and CMake 3.16 or newer. No hardware.
+
+## 2. Board and power
+
+**There is no firmware for this node: there is nothing to flash and nothing to wire yet.** The controller board (an ESP32-S3 module is foreseen), the drivers, motors, sensors and power supply are not chosen, and no board has been built.
+
+## 3. Wiring: inputs and outputs
+
+What follows is the preliminary shape of the hardware ([HARDWARE.md](HARDWARE.md)), not a wiring diagram:
+
+| `bus` | Notes |
+|---|---|
+| rs485 | one twisted pair, half duplex, transceiver with DE/RE, termination at both ends |
+| can | one twisted pair, transceiver, termination at both ends |
+| i2c | clock and data with pull-ups, short distances |
+
+Up to 32 feeders. With `auto_address` one more line goes from feeder to feeder; its pin and levels are not decided.
+
+## 4. Physical stop
+
+- **No physical stop input is defined.** The stop request and the safe state are software, run in a simulator.
+- In a real machine the hardware emergency stop must cut motors, pump and drives by itself.
+
+## 5. Flashing
+
+No binary is published. Release 0.0.7 holds the source code: download `eh3d-node-pnp-feeder-0.0.7-source.zip` and `eh3d-node-pnp-feeder-0.0.7-source.zip.sha256` from the latest release of this repository.
+
+Check the download in PowerShell. The two values must be equal; if not, do not use the file.
+
+```powershell
+(Get-FileHash .\eh3d-node-pnp-feeder-0.0.7-source.zip -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-feeder-0.0.7-source.zip.sha256
+```
+
+## 6. First start
+
+Extract the archive and, in its folder, build and run the logic against the simulator:
+
+```powershell
+cmake -S tests -B build/host
+cmake --build build/host
+ctest --test-dir build/host --output-on-failure
+```
+
+## 7. How to check it
+
+`ctest` must report that all tests passed. This checks the logic on a computer, nothing about hardware. The bench tests to run once hardware exists are listed in [HARDWARE.md](HARDWARE.md).
+
+## 8. What is not known
+
+- The board, every pin, the voltages, the connectors and the power supply.
+- The motors, sensors and drivers, and therefore any value that depends on them.

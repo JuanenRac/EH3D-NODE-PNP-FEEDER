@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · **Italiano** · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
 
+**[Guida al cablaggio e alla programmazione](WIRING_AND_FLASHING_ita.md)**
+
 La logica di un nodo per gli alimentatori a nastro di una macchina pick and place: fino a 32 alimentatori in catena (RS-485, CAN o I2C). Avanza il nastro del suo passo, conta i pezzi, sorveglia tasca, tensione e film, trattiene un guasto in caso di inceppamento e si ferma se perde il server.
 
 Stato: **solo simulatore. Non c'è firmware da scrivere e nulla è stato collegato a motore, sensore o bus.**
@@ -37,7 +39,7 @@ ctest --test-dir build/host --output-on-failure
 
 Questo nodo non ha pannello web né schermo.
 
-## Lo schermo non offre API. Chiama EH3D-SERVER (porta 18200) per flotta, lavori e arresti; tra le richieste:
+## Interfacce
 
 A queste richieste risponde la logica del nodo nel simulatore; nessun programma server né firmware le serve ancora. Una riga JSON per risposta; token come `Authorization: Bearer`. CONTRACT.md elenca tutti i campi.
 
@@ -147,6 +149,6 @@ Rifiuti delle richieste:
 - Un bus alla volta; nessuna telecamera alimenta la correzione di presa.
 - HTTP in chiaro: solo rete di officina.
 
-## Display, touch, audio, scheda, ingresso di arresto, rete, collegamento al server, aggiornamento e ritorno: nulla ha funzionato su un modulo.
+## Non provato su hardware
 
 Nulla. Le prove al banco F-01 - F-17 di HARDWARE.md dicono cosa eseguire sul primo alimentatore reale.

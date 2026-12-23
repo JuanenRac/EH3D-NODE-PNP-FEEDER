@@ -1,0 +1,66 @@
+# EH3D-NODE-PNP-FEEDER: 接线与烧录指南
+
+[English](WIRING_AND_FLASHING.md) · [Español](WIRING_AND_FLASHING_spa.md) · [Deutsch](WIRING_AND_FLASHING_deu.md) · [Français](WIRING_AND_FLASHING_fra.md) · [Italiano](WIRING_AND_FLASHING_ita.md) · [日本語](WIRING_AND_FLASHING_jpn.md) · **中文** · [Português](WIRING_AND_FLASHING_por.md)
+
+[用户手册](USER_MANUAL_zho.md)
+
+> **这里描述的内容从未在任何电路板、模组或机器上试过。** 所有信息都来自源代码、其配置和已发布的文件。请用你的电路板原理图和万用表核对每个引脚，取下刀具，并把手放在电源总开关旁。以上任何内容都不是安全系统。
+
+*本译文未经母语者审校，以英文页面为准。*
+
+贴片机带式供料器节点的逻辑。
+
+## 1. 所需物品
+
+- 一台装有 C++17 编译器和 CMake 3.16 或更高版本的电脑。无需硬件。
+
+## 2. 电路板与供电
+
+**本节点没有固件：目前没有可烧录的东西，也没有可接的线。** 控制板（预计使用 ESP32-S3 模组）、驱动器、电机、传感器和电源均未选定，也没有制作过任何电路板。
+
+## 3. 接线：输入与输出
+
+以下是硬件的初步构想（[HARDWARE.md](HARDWARE.md)），并非接线图：
+
+| `bus` | 说明 |
+|---|---|
+| rs485 | 一对双绞线，半双工，带 DE/RE 的收发器，两端终端电阻 |
+| can | 一对双绞线，收发器，两端终端电阻 |
+| i2c | 带上拉的时钟和数据线，短距离 |
+
+最多 32 个供料器。使用 `auto_address` 时还需一根逐个串接的线，其引脚和电平尚未确定。
+
+## 4. 物理急停
+
+- **未定义任何物理停止输入。** 停止请求和安全状态都是在模拟器中运行的软件。
+- 在真实机器上，硬件急停必须自行切断电机、泵和驱动器。
+
+## 5. 烧录固件
+
+不发布任何二进制文件。版本 0.0.7 为源代码：从本仓库最新版本下载 `eh3d-node-pnp-feeder-0.0.7-source.zip` 和 `eh3d-node-pnp-feeder-0.0.7-source.zip.sha256`。
+
+在 PowerShell 中校验下载。两个值必须一致，否则不要使用该文件。
+
+```powershell
+(Get-FileHash .\eh3d-node-pnp-feeder-0.0.7-source.zip -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-feeder-0.0.7-source.zip.sha256
+```
+
+## 6. 首次启动
+
+解压后在其文件夹中编译，并对照模拟器运行逻辑：
+
+```powershell
+cmake -S tests -B build/host
+cmake --build build/host
+ctest --test-dir build/host --output-on-failure
+```
+
+## 7. 如何检查
+
+`ctest` 应报告全部测试通过。这只验证电脑上的逻辑，与硬件无关。有硬件后的台架测试见 [HARDWARE.md](HARDWARE.md)。
+
+## 8. 尚不清楚的内容
+
+- 电路板、所有引脚、电压、接插件和电源。
+- 电机、传感器和驱动器，以及依赖它们的所有数值。

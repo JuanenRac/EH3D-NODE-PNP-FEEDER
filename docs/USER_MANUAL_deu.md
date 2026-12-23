@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · **Deutsch** · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
 
+**[Anleitung zum Verdrahten und Flashen](WIRING_AND_FLASHING_deu.md)**
+
 Die Logik eines Knotens für die Gurtzuführer einer Bestückungsmaschine: bis zu 32 Zuführer an einer Kette (RS-485, CAN oder I2C). Er transportiert den Gurt um seinen Schritt, zählt Teile, überwacht Tasche, Spannung und Deckfolie, hält bei Stau einen Fehler und stoppt ohne Server.
 
 Stand: **nur Simulator. Es gibt keine Firmware zum Flashen, und nichts war an Motor, Sensor oder Bus angeschlossen.**
@@ -37,7 +39,7 @@ ctest --test-dir build/host --output-on-failure
 
 Dieser Knoten hat weder Web-Oberfläche noch Bildschirm.
 
-## Der Bildschirm bietet keine API. Er ruft EH3D-SERVER (Port 18200) für Flotte, Aufträge und Stopps auf; unter anderem:
+## Schnittstellen
 
 Diese Anfragen beantwortet die Knotenlogik im Simulator; weder Serverprogramm noch Firmware bieten sie bisher an. Eine JSON-Zeile je Antwort; Token als `Authorization: Bearer`. CONTRACT.md führt alle Felder auf.
 
@@ -147,6 +149,6 @@ Ablehnungen der Anfragen:
 - Ein Bus zugleich; die Korrektur der Aufnahmeposition wird von keiner Kamera gespeist.
 - Unverschlüsseltes HTTP: nur Werkstattnetz.
 
-## Anzeige, Touch, Ton, Karte, Stoppeingang, Netz, Serververbindung, Update und Rückfall: nichts lief auf einem Modul.
+## Nicht an Hardware erprobt
 
 Nichts. Die Werkbanktests F-01 bis F-17 in HARDWARE.md nennen, was am ersten echten Zuführer zu prüfen ist.

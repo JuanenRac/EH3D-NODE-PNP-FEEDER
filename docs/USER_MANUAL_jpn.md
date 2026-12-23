@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · **日本語** · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
 
+**[配線と書き込みのガイド](WIRING_AND_FLASHING_jpn.md)**
+
 ピックアンドプレース機のテープフィーダー用ノードのロジックです。1 本のチェーンに最大 32 台（RS-485、CAN、I2C）。ピッチ分テープを送り、部品を数え、ポケット・張力・カバーテープを監視し、詰まりで故障を保持し、サーバーを失うと停止します。
 
 状況: **シミュレーターのみです。書き込むファームウェアはなく、モーター、センサー、バスに接続したこともありません。**
@@ -37,7 +39,7 @@ ctest --test-dir build/host --output-on-failure
 
 このノードには Web パネルも画面もありません。
 
-## 画面は API を提供しません。機器一覧、ジョブ、停止のために EH3D-SERVER（ポート 18200）を呼びます。主なリクエスト:
+## インターフェース
 
 これらのリクエストはシミュレーター内のノードロジックが応答します。まだどのサーバープログラムもファームウェアも提供していません。応答は 1 行の JSON、トークンは `Authorization: Bearer`。全項目は CONTRACT.md。
 
@@ -147,6 +149,6 @@ ctest --test-dir build/host --output-on-failure
 - バスは同時に 1 種類。吸着位置の補正を与えるカメラはありません。
 - 平文 HTTP: 工房内ネットワーク限定。
 
-## 表示、タッチ、音、カード、停止入力、ネットワーク、サーバー接続、更新とロールバック: どれもモジュール上で動かしたことはありません。
+## 実機で未確認
 
 すべてです。HARDWARE.md の作業台テスト F-01〜F-17 が最初の実機フィーダーで行うことを示します。

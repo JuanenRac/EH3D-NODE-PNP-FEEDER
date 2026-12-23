@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · **Español** · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
 
+**[Guía de cableado y grabación](WIRING_AND_FLASHING_spa.md)**
+
 La lógica de un nodo para los alimentadores de cinta de una máquina pick and place: hasta 32 alimentadores en cadena (RS-485, CAN o I2C). Avanza la cinta según su paso, cuenta piezas, vigila alveolo, tensión y film, retiene un fallo ante un atasco y para si pierde el servidor.
 
 Estado: **solo simulador. No hay firmware que grabar, y no se ha conectado a ningún motor, sensor ni bus.**
@@ -37,7 +39,7 @@ ctest --test-dir build/host --output-on-failure
 
 Este nodo no tiene panel web ni pantalla.
 
-## La pantalla no ofrece API. Llama a EH3D-SERVER (puerto 18200) para la flota, los trabajos y las paradas; entre sus peticiones:
+## Interfaces
 
 Estas peticiones las responde la lógica del nodo en el simulador; ningún programa servidor ni firmware las sirve aún. Una línea JSON por respuesta; token como `Authorization: Bearer`. CONTRACT.md lista todos los campos.
 
@@ -147,6 +149,6 @@ Rechazos de las peticiones:
 - Un bus cada vez; la corrección de posición de toma no la alimenta ninguna cámara.
 - HTTP en claro: solo red de taller.
 
-## Pantalla, táctil, sonido, tarjeta, entrada de paro, red, conexión con el servidor, actualización y vuelta atrás: nada ha funcionado en un módulo.
+## Sin probar en hardware
 
 Nada. Las pruebas de banco F-01 a F-17 de HARDWARE.md dicen qué ejecutar en el primer alimentador real.
