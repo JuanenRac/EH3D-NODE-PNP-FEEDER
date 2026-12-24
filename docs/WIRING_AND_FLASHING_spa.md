@@ -4,7 +4,7 @@
 
 [Manual de usuario](USER_MANUAL_spa.md)
 
-> **Nada de lo que se describe aquí se ha probado en una placa, un módulo ni una máquina.** Todo sale del código fuente, de sus ajustes y de los ficheros publicados. Compruebe cada pin con el esquema de su placa y con un polímetro, quite la herramienta y tenga una mano en el interruptor general. Nada de esto es un sistema de seguridad.
+> **Nada de lo que se describe aquí se ha probado en una placa, un módulo ni una máquina.** Todo sale del código fuente, de sus ajustes y de los archivos publicados. Compruebe cada pin con el esquema de su placa y con un polímetro, quite la herramienta y tenga una mano en el interruptor general. Nada de esto es un sistema de seguridad.
 
 *Traducción sin revisión de un hablante nativo; la referencia es la página en inglés.*
 
@@ -41,7 +41,7 @@ Hasta 32 alimentadores. Con `auto_address` hay además una línea de alimentador
 
 No se publica ningún binario. La release 0.0.7 contiene el código fuente: descargue `eh3d-node-pnp-feeder-0.0.7-source.zip` y `eh3d-node-pnp-feeder-0.0.7-source.zip.sha256` de la última release de este repositorio.
 
-Compruebe la descarga en PowerShell. Los dos valores deben ser iguales; si no, no use el fichero.
+Compruebe la descarga en PowerShell. Los dos valores deben ser iguales; si no, no use el archivo.
 
 ```powershell
 (Get-FileHash .\eh3d-node-pnp-feeder-0.0.7-source.zip -Algorithm SHA256).Hash.ToLower()
@@ -50,7 +50,7 @@ Get-Content .\eh3d-node-pnp-feeder-0.0.7-source.zip.sha256
 
 ## 6. Primer arranque
 
-Descomprima el fichero y, en su carpeta, compile y ejecute la lógica contra el simulador:
+Descomprima el archivo y, en su carpeta, compile y ejecute la lógica contra el simulador:
 
 ```powershell
 cmake -S tests -B build/host
