@@ -53,7 +53,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 |---|---|---|
 | Logik und Simulator | 🟡 | Die Regeln des Knotens laufen gegen einen Simulator mit festem Seed; 151 Tests bestehen auf einem Rechner. |
 | Netzwerkvertrag | 🟡 | Die Worte des Knotens stehen in docs/CONTRACT.md und ein Test schlägt fehl, wenn Seite und Antworten abweichen; das Plugin des Servers nutzt diesen Knoten noch nicht. |
-| Firmware | 🟠 | Die Firmware für die Platine ist noch nicht geschrieben: nur die einfachen Helfer der gemeinsamen Basis sind importiert. |
+| Firmware | 🟠 | Es wird noch kein Firmware-Abbild gebaut: die Schicht über den Pins der Platine läuft nur mit simulierten Pins. |
 | Echte Hardware | 🔴 | Auf einem Motor, einem Gurtsensor oder einem Zuführerbus ist noch nichts gelaufen. |
 
 ## 🎯 Überblick
@@ -173,7 +173,7 @@ EH3D-NODE-PNP-FEEDER/
 
 **Bekannte Grenzen heute**
 
-* Es sind weder Firmware noch Motortreiber, Gurtsensor oder Bus-Transceiver geschrieben; der simulierte Gurt und das Rauschen sind erfunden. Die Adresse eines Zuführers ist sein Platz, außer `auto_address` ist an: dann gibt die Kette 1, 2, 3 in ihrer Reihenfolge (auf einer simulierten Leitung; es gibt keine Verdrahtung).
+* Es gibt kein Firmware-Abbild: der Schrittmotortreiber, die Gurtsensoren und die Bustreiber laufen nur mit simulierten Pins, und der simulierte Gurt und das Rauschen sind erfunden. Die Adresse eines Zuführers ist sein Platz, außer `auto_address` ist an: dann gibt die Kette 1, 2, 3 in ihrer Reihenfolge (auf einer simulierten Leitung; es gibt keine Verdrahtung).
 
 **Als Nächstes**
 

@@ -53,7 +53,7 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 |---|---|---|
 | Logique et simulateur | 🟡 | Les règles du nœud s'exécutent contre un simulateur à graine fixe ; 151 tests réussissent sur un ordinateur. |
 | Contrat réseau | 🟡 | Les mots du nœud sont écrits dans docs/CONTRACT.md et un test échoue quand la page et les réponses diffèrent ; le plugin du serveur n'utilise pas encore ce nœud. |
-| Firmware | 🟠 | Le firmware de la carte n'est pas encore écrit : seuls les utilitaires simples de la base commune sont importés. |
+| Firmware | 🟠 | Aucune image de firmware n'est encore construite : la couche au-dessus des broches de la carte ne tourne qu'avec des broches simulées. |
 | Matériel réel | 🔴 | Rien n'a tourné sur un moteur, un capteur de bande ou un bus d'alimentateurs. |
 
 ## 🎯 Présentation
@@ -173,7 +173,7 @@ EH3D-NODE-PNP-FEEDER/
 
 **Limites connues aujourd'hui**
 
-* Ni firmware, ni pilote de moteur, ni capteur de bande, ni émetteur-récepteur de bus ne sont écrits ; la bande et le bruit simulés sont inventés. L'adresse d'un alimentateur est son emplacement, sauf si `auto_address` est activé : la chaîne donne alors 1, 2, 3 dans son ordre (sur une ligne simulée ; aucun câblage n'existe).
+* Il n'y a pas d'image de firmware : le pilote du moteur pas à pas, les capteurs de bande et les pilotes de bus ne tournent qu'avec des broches simulées, et la bande et le bruit simulés sont inventés. L'adresse d'un alimentateur est son emplacement, sauf si `auto_address` est activé : la chaîne donne alors 1, 2, 3 dans son ordre (sur une ligne simulée ; aucun câblage n'existe).
 
 **Ensuite**
 
