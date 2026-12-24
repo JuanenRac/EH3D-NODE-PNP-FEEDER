@@ -134,7 +134,7 @@ La versión vive en `eh3d.project.json` y cada versión tiene su entrada en [CHA
 ```text
 EH3D-NODE-PNP-FEEDER/
 ├── core/
-│   ├── feeder_config.hpp cfg_text.hpp                                                                                                       el fichero de ajustes y sus valores seguros
+│   ├── feeder_config.hpp cfg_text.hpp                                                                                                       el archivo de ajustes y sus valores seguros
 │   ├── feeder_frame.hpp                                                                                                                     la trama del bus de la cadena, con su comprobación
 │   ├── feeder_unit.hpp                                                                                                                      lo que hace un alimentador con la cinta
 │   ├── feeder_chain.hpp                                                                                                                     el lado del nodo en la cadena: repeticiones, descubrimiento, avance
@@ -144,7 +144,7 @@ EH3D-NODE-PNP-FEEDER/
 │   └── json.hpp auth.hpp semver.hpp backoff.hpp task_health.hpp stored_load.hpp memory_budget.hpp net_text.hpp node_id.hpp civil_time.hpp   ayudantes simples compartidos por los nodos, iguales gracias a una herramienta
 ├── tests/
 │   ├── check.hpp CMakeLists.txt                                                                                                             el armazón de las pruebas y cómo se compilan
-│   ├── test_frame.cpp                                                                                                                       tramas, comprobación y ruido; el fichero de ajustes
+│   ├── test_frame.cpp                                                                                                                       tramas, comprobación y ruido; el archivo de ajustes
 │   ├── test_unit.cpp                                                                                                                        el alimentador sobre una cinta simulada: atascos, tensión, lámina, alvéolos, fallos del bus
 │   ├── test_bus.cpp                                                                                                                         los tres buses: ajustes, límites, trozos CAN, direcciones I2C, fallos
 │   └── test_node.cpp                                                                                                                        las palabras de la red, el token, el estado seguro y la página del contrato
