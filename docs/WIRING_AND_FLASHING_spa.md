@@ -32,7 +32,9 @@ Hasta 32 alimentadores. Con `auto_address` hay además una línea de alimentador
 
 ## 4. Parada física
 
-- **No hay ninguna entrada de parada física definida.** La orden de parada y el estado seguro son software, ejecutado en un simulador.
+- **Botón de parada opcional, desactivado de fábrica.** `stop_input = nc` y `stop_pin = <GPIO>` (de fábrica `off` y `-1`). Conecte un contacto normalmente cerrado (NC) entre ese pin y GND; el pin necesita pull-up (3,3 V). Lazo cerrado: el nodo trabaja. Botón pulsado, cable roto o conector suelto: el nodo se para.
+- Al dispararse envía parada a todos los alimentadores, detiene el latido (los alimentadores quedan en su estado seguro), rechaza todo movimiento y queda enclavada. Soltar el botón no rearma nada: deje el lazo cerrado durante `stop_release_ms` (50) y envíe `POST /api/feeder/ack` con el token.
+- Con `stop_input = nc` y sin pin, el nodo queda parado. **Nunca se ha probado en una placa y todavía no hay firmware, así que hoy no se lee ningún pin**; solo lo ha ejecutado el simulador. La prueba de banco es la F-18 de [HARDWARE.md](HARDWARE.md).
 - En una máquina real la parada de emergencia física debe cortar motores, bomba y variadores por sí misma.
 
 ## 5. Grabación del firmware

@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "cfg_text.hpp"
+#include "stop_input.hpp"
 
 namespace pnp_feeder {
 
@@ -30,6 +31,8 @@ inline bool valid_pitch(long long mm) { return mm == 2 || mm == 4 || mm == 8 || 
 
 /// The most feeders one chain holds, whatever the bus (an address of the frame is 1 to 32).
 constexpr int kMaxSlots = 32;
+/// The highest pin number a setting may name (the pins of the ESP32-S3 go from 0 to 48).
+constexpr int kMaxPin = 48;
 /// The 7-bit addresses 0x00 to 0x07 and 0x78 to 0x7F are reserved by the I2C standard: a feeder may sit on 0x08 to 0x77 only.
 constexpr int kI2cFirstUsable = 0x08;
 constexpr int kI2cLastUsable = 0x77;
@@ -93,6 +96,10 @@ struct Settings {
     // the automatic stop of a bad feeder: this many faults in the last `fault_window` advances disable it until a person re-enables it
     int fault_window = 6;                    // 2..32
     int fault_limit = 3;                     // 1..32 (never above the window)
+    // the physical stop button (core/stop_input.hpp): off until a person says that it is wired and on which pin
+    StopMode stop_input = StopMode::Off;     // off or nc (a normally closed contact to ground: pressed or a broken wire stops). A value that cannot be read counts as nc, the safe side
+    int stop_pin = -1;                       // -1..48: -1 is "none"; nc with no pin holds the node stopped
+    int stop_release_ms = 50;                // 0..5000: how long the loop must stay closed before it counts as closed again
 };
 
 struct Problem {
@@ -212,6 +219,12 @@ inline std::vector<Problem> parse_settings(const std::string& text, Settings& s)
             else if (key == "i2c_clock_hz") { if (cfg::parse_int(v, 1, 1000000, n) && (n == 100000 || n == 400000)) s.i2c_clock_hz = static_cast<int>(n); else out.push_back({key, "bad_value"}); }
             else if (key == "i2c_base_addr") detail::set_int(key, v, kI2cFirstUsable, kI2cLastUsable, s.i2c_base_addr, out);
             else if (key == "i2c_stretch_limit_us") detail::set_int(key, v, 100, 100000, s.i2c_stretch_limit_us, out);
+            else if (key == "stop_input") {
+                if (v == "off") s.stop_input = StopMode::Off;
+                else { if (v != "nc") out.push_back({key, "bad_value"}); s.stop_input = StopMode::Nc; }   // a typing mistake must not switch a stop button off
+            }
+            else if (key == "stop_pin") { long long pin = 0; if (cfg::parse_int(v, -1, kMaxPin, pin)) s.stop_pin = static_cast<int>(pin); else out.push_back({key, "out_of_range"}); }
+            else if (key == "stop_release_ms") detail::set_int(key, v, 0, 5000, s.stop_release_ms, out);
             else if (key == "fault_window") detail::set_int(key, v, 2, 32, s.fault_window, out);
             else if (key == "fault_limit") detail::set_int(key, v, 1, 32, s.fault_limit, out);
             else out.push_back({key, "unknown_key"});
@@ -220,6 +233,7 @@ inline std::vector<Problem> parse_settings(const std::string& text, Settings& s)
     }
     // the settings must also agree with each other; a pair that does not is put back to the defaults, the safe way
     Settings defaults;
+    if (s.stop_input == StopMode::Nc && s.stop_pin < 0) out.push_back({"stop_pin", "out_of_range"});   // asked for with no pin to read: the node stays stopped
     if (s.tension_min >= s.tension_max) { out.push_back({"tension_min", "out_of_range"}); s.tension_min = defaults.tension_min; s.tension_max = defaults.tension_max; }
     if (s.servo_min_deg >= s.servo_max_deg) { out.push_back({"servo_min_deg", "out_of_range"}); s.servo_min_deg = defaults.servo_min_deg; s.servo_max_deg = defaults.servo_max_deg; }
     // a correction may not go beyond what the camera is believed on: an error that is believed must be able to move the pick by its own size without hitting the limit at once
@@ -256,6 +270,9 @@ inline std::string settings_text(const Settings& s) {
     std::snprintf(g, sizeof g, "token_brake_tries = %d\ntoken_brake_first_wait_ms = %d\ntoken_brake_max_wait_ms = %d\nopen_stop = %d\nopen_stop_gap_ms = %d\n", s.token_brake_tries,
                   s.token_brake_first_wait_ms, s.token_brake_max_wait_ms, s.open_stop ? 1 : 0, s.open_stop_gap_ms);
     text += g;
+    char p[120];
+    std::snprintf(p, sizeof p, "stop_input = %s\nstop_pin = %d\nstop_release_ms = %d\n", stop_mode_text(s.stop_input), s.stop_pin, s.stop_release_ms);
+    text += p;
     return text;
 }
 

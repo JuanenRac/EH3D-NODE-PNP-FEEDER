@@ -85,6 +85,7 @@ In `feeder.cfg`; ein falscher Wert wird gemeldet, die Vorgabe bleibt.
 | `bus_retries / offline_after / reply_timeout_ms` | `2 / 3 / 20` | Wiederholungen, Fehlversuche bis offline, Antwortzeit. |
 | `fault_window / fault_limit` | `6 / 3` | Fehler im Fenster, die einen Zuführer sperren. |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | Stopp ohne Token und Ratengrenze. |
+| `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | Stopptaster: `off` oder `nc` (Kabelbruch stoppt), sein Pin und wie lange der Kreis geschlossen bleiben muss. |
 | `token_brake_tries` | `5` | Falsche Tokens bis zur Sperre. |
 
 ## Sicherheit und Stoppverhalten
@@ -93,6 +94,7 @@ In `feeder.cfg`; ein falscher Wert wird gemeldet, die Vorgabe bleibt.
 - Ein Zuführer ohne Nachricht für `link_lost_ms` stoppt und hält `FDR-L01`.
 - `stop` wirkt auch während eines Vorschubs und braucht ab Werk kein Token.
 - Ein fehlerhafter Zuführer bewegt nichts, bis die Ursache weg und quittiert ist; `FDR-D01` braucht `reenable=1`.
+- Optionaler Stopptaster (Öffner, `stop_input = nc` und `stop_pin`, ab Werk aus): Drücken oder Kabelbruch stoppt sofort die ganze Kette, verriegelt, bis der Kreis geschlossen ist und `POST /api/feeder/ack` gesendet wird. Nur im Simulator: nicht auf einer Platine erprobt.
 - **Kein Sicherheitssystem**: Not-Halt und Verriegelungen der Maschine gehen vor.
 
 ## Fehlercodes

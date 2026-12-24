@@ -85,6 +85,7 @@ In `feeder.cfg`; un valore errato è segnalato e resta il predefinito.
 | `bus_retries / offline_after / reply_timeout_ms` | `2 / 3 / 20` | Ripetizioni, fallimenti prima di offline, tempo di risposta. |
 | `fault_window / fault_limit` | `6 / 3` | Guasti nella finestra che disabilitano. |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | Arresto senza token e limite. |
+| `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | Pulsante di arresto: `off` o `nc` (un filo rotto ferma), il suo pin e per quanto l'anello deve restare chiuso. |
 | `token_brake_tries` | `5` | Token errati prima del blocco. |
 
 ## Sicurezza e comportamento all'arresto
@@ -93,6 +94,7 @@ In `feeder.cfg`; un valore errato è segnalato e resta il predefinito.
 - Un alimentatore che non sente nulla per `link_lost_ms` si ferma e trattiene `FDR-L01`.
 - `stop` agisce anche durante un avanzamento e di fabbrica non richiede token.
 - Un alimentatore guasto non muove finché la causa non sparisce ed è riconosciuta; `FDR-D01` richiede `reenable=1`.
+- Pulsante di arresto facoltativo (contatto NC, `stop_input = nc` e `stop_pin`, spento di fabbrica): una pressione o un filo rotto ferma subito tutta la catena e resta memorizzato finché l'anello non è chiuso e non si invia `POST /api/feeder/ack`. Solo simulatore: non provato su scheda.
 - **Non è un sistema di sicurezza**: arresto di emergenza e interblocchi della macchina vengono prima.
 
 ## Codici di errore

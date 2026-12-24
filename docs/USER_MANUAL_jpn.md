@@ -85,6 +85,7 @@ ctest --test-dir build/host --output-on-failure
 | `bus_retries / offline_after / reply_timeout_ms` | `2 / 3 / 20` | 再送回数、オフラインまでの失敗数、応答時間。 |
 | `fault_window / fault_limit` | `6 / 3` | この期間内の故障数で無効化。 |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | トークンなし停止と制限。 |
+| `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | 停止ボタン：`off` または `nc`（断線で停止）、ピン、回路が閉じている必要がある時間。 |
 | `token_brake_tries` | `5` | ロックするまでの誤トークン数。 |
 
 ## 安全と停止時の動作
@@ -93,6 +94,7 @@ ctest --test-dir build/host --output-on-failure
 - `link_lost_ms` の間何も受信しないフィーダーは停止し `FDR-L01` を保持します。
 - `stop` は送り中も有効で、初期状態ではトークン不要です。
 - 故障したフィーダーは原因が消えて確認するまで動きません。`FDR-D01` には `reenable=1` が必要です。
+- 任意の停止ボタン（NC 接点、`stop_input = nc` と `stop_pin`、初期状態は無効）：押下や断線でチェーン全体が直ちに停止し、回路を閉じて `POST /api/feeder/ack` を送るまで保持されます。シミュレーターのみで、基板では未試験です。
 - **安全システムではありません。** 機械の非常停止とインターロックが優先です。
 
 ## エラーコード

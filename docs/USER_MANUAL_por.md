@@ -85,6 +85,7 @@ Em `feeder.cfg`; um valor errado é comunicado e fica a predefinição.
 | `bus_retries / offline_after / reply_timeout_ms` | `2 / 3 / 20` | Repetições, falhas até offline, tempo de resposta. |
 | `fault_window / fault_limit` | `6 / 3` | Falhas na janela que desativam. |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | Paragem sem token e o limite. |
+| `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | Botão de paragem: `off` ou `nc` (um fio partido para), o seu pino e quanto tempo o circuito tem de ficar fechado. |
 | `token_brake_tries` | `5` | Tokens errados antes de bloquear. |
 
 ## Segurança e comportamento de paragem
@@ -93,6 +94,7 @@ Em `feeder.cfg`; um valor errado é comunicado e fica a predefinição.
 - Um alimentador que nada ouve durante `link_lost_ms` para e retém `FDR-L01`.
 - `stop` atua durante um avanço e por predefinição não precisa de token.
 - Um alimentador em falha não move até a causa desaparecer e ser reconhecida; `FDR-D01` precisa de `reenable=1`.
+- Botão de paragem opcional (contacto NC, `stop_input = nc` e `stop_pin`, desligado de origem): premir ou um fio partido para de imediato toda a cadeia e fica retida até o circuito fechar e se enviar `POST /api/feeder/ack`. Apenas no simulador: não experimentado numa placa.
 - **Não é um sistema de segurança**: a paragem de emergência e os encravamentos da máquina vêm primeiro.
 
 ## Códigos de erro

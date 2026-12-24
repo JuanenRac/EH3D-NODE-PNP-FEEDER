@@ -32,7 +32,9 @@ Jusqu'à 32 distributeurs. Avec `auto_address`, une ligne de plus va d'un distri
 
 ## 4. Arrêt physique
 
-- **Aucune entrée d'arrêt physique n'est définie.** La demande d'arrêt et l'état sûr sont du logiciel, exécuté dans un simulateur.
+- **Bouton d'arrêt facultatif, désactivé par défaut.** `stop_input = nc` et `stop_pin = <GPIO>` (`off` et `-1` d'origine). Câblez un contact normalement fermé (NC) entre cette broche et GND ; la broche demande un pull-up (3,3 V). Boucle fermée : le nœud travaille. Bouton enfoncé, fil coupé ou connecteur débranché : le nœud s'arrête.
+- Au déclenchement, un arrêt part aussitôt vers tous les alimentateurs, le battement cesse (ils gardent alors leur état sûr), tout mouvement est refusé et l'arrêt reste verrouillé. Relâcher le bouton n'acquitte rien : laissez la boucle fermée pendant `stop_release_ms` (50) puis envoyez `POST /api/feeder/ack` avec le jeton.
+- Avec `stop_input = nc` et sans broche, le nœud reste arrêté. **Jamais essayé sur une carte, et il n'y a pas encore de firmware : aucune broche n'est lue aujourd'hui** ; seul le simulateur l'a exécuté. L'essai sur banc est F-18 de [HARDWARE.md](HARDWARE.md).
 - Sur une machine réelle, l'arrêt d'urgence matériel doit couper moteurs, pompe et variateurs par lui-même.
 
 ## 5. Flashage

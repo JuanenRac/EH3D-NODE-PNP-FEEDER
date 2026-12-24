@@ -58,3 +58,8 @@ token_brake_first_wait_ms = 1000   # 100 to 60000: the first wait; it doubles wi
 token_brake_max_wait_ms = 300000   # 1000 to 3600000: the longest wait
 open_stop = 1                 # 1: a stop is taken with no token (it only makes the node safer); 0: a stop needs the token like every other order
 open_stop_gap_ms = 250        # 0 to 10000: the least time between two stops that carry no token; 0 = no limit
+
+# --- the physical stop button (off until it is wired and a pin is named): a normally closed (NC) contact from the pin to GND with a pull-up; a press or a broken wire stops the node, and the stop is latched ---
+stop_input = off              # off or nc (with nc and no pin the node stays stopped)
+stop_pin = -1                 # -1 (none) to 48: the pin of the loop
+stop_release_ms = 50          # 0 to 5000: how long the loop must stay closed before the reset is taken

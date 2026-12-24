@@ -30,7 +30,9 @@ Up to 32 feeders. With `auto_address` one more line goes from feeder to feeder; 
 
 ## 4. Physical stop
 
-- **No physical stop input is defined.** The stop request and the safe state are software, run in a simulator.
+- **Optional stop button, off by default.** `stop_input = nc` and `stop_pin = <GPIO>` (`off` and `-1` out of the box). Wire a normally closed (NC) contact between that pin and GND; the pin needs a pull-up (3.3 V). Closed loop: the node works. Button pressed, broken wire or unplugged connector: the node stops.
+- A trip sends a stop to every feeder at once, stops the heartbeat (the feeders then hold their safe state), refuses every move and is latched. Releasing the button clears nothing: close the loop for `stop_release_ms` (50) and send `POST /api/feeder/ack` with the token.
+- With `stop_input = nc` and no pin, the node stays stopped. **Never tried on a board, and there is no firmware yet, so no pin is read today**; only the simulator has run it. The bench test is F-18 of [HARDWARE.md](HARDWARE.md).
 - In a real machine the hardware emergency stop must cut motors, pump and drives by itself.
 
 ## 5. Flashing

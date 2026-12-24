@@ -35,6 +35,8 @@ public:
     /// Called while an advance is waited for: the transport hands to Node::handle what arrived in the meantime, so that a stop can be given and the server is heard.
     /// A transport that delivers nothing here leaves the node deaf while a tape moves.
     virtual void listen() {}
+    /// The level of the pin of the stop button: true while the loop is open (pressed or broken). A board that cannot read it answers true, the safe side.
+    virtual bool read_stop_level(int pin) { (void)pin; return true; }
     /// What the bus under the node counted (the simulator fills it; a bus that does not count answers zeros).
     virtual LinkStats link_stats() const { return LinkStats(); }
 };

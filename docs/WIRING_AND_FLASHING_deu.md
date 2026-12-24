@@ -32,7 +32,9 @@ Bis zu 32 Zuführungen. Mit `auto_address` läuft eine weitere Leitung von Zufü
 
 ## 4. Physischer Stopp
 
-- **Es ist kein physischer Stoppeingang definiert.** Stoppbefehl und sicherer Zustand sind Software in einem Simulator.
+- **Optionaler Stopptaster, ab Werk aus.** `stop_input = nc` und `stop_pin = <GPIO>` (ab Werk `off` und `-1`). Einen Öffner (NC) zwischen diesen Pin und GND schalten; der Pin braucht einen Pull-up (3,3 V). Kreis geschlossen: der Knoten arbeitet. Taster gedrückt, Kabelbruch oder Stecker gezogen: der Knoten stoppt.
+- Beim Auslösen geht sofort ein Stopp an alle Zuführer, der Herzschlag endet (die Zuführer halten dann ihren sicheren Zustand), jede Bewegung wird verweigert und der Stopp bleibt verriegelt. Das Loslassen quittiert nichts: den Kreis `stop_release_ms` (50) lang geschlossen lassen und `POST /api/feeder/ack` mit Token senden.
+- Mit `stop_input = nc` ohne Pin bleibt der Knoten gestoppt. **Nie auf einer Platine erprobt, und es gibt noch keine Firmware, heute wird also kein Pin gelesen**; nur der Simulator hat es ausgeführt. Der Prüfstandstest ist F-18 in [HARDWARE.md](HARDWARE.md).
 - An einer echten Maschine muss der Hardware-Not-Halt Motoren, Pumpe und Antriebe selbst abschalten.
 
 ## 5. Flashen

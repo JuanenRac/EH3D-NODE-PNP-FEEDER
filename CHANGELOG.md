@@ -10,6 +10,7 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **A configurable physical stop input** (`stop_input` = `off` or `nc`, `stop_pin`, `stop_release_ms`; off by default): a press or a broken wire stops every feeder at once, ends the heartbeat, refuses every move and is latched until the loop is closed and `POST /api/feeder/ack` is sent (refused with `stop_pressed` while open). `GET /api/status` says `stop_input`, `stop_pin`, `stop_open` and `stop_latched`. Checked on the simulator only (press, broken wire, bounce, power-up, press during an advance); not tried on a board, and there is no firmware yet: the bench test is F-18 of `docs/HARDWARE.md`.
 - A wiring and flashing guide in eight languages (`docs/WIRING_AND_FLASHING.md` and its translations): board, pins, power, inputs and outputs, the physical stop, how to flash the published files and how to check the result; what is not known is said so. Linked from the user manual.
 
 ### Fixed

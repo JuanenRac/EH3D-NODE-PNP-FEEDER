@@ -94,6 +94,21 @@ public:
 
     LinkStats link_stats() const override { return medium_->stats(); }
 
+    // the stop button of the node: a normally closed contact to ground. Either of the two opens the loop
+    bool stop_button_pressed = false;
+    bool stop_wire_broken = false;
+    int stop_bounce_ms = 0;      // after a change the level flickers for this long (the same pattern every run)
+
+    bool read_stop_level(int) override {
+        const bool open = stop_button_pressed || stop_wire_broken;
+        if (open != stop_was_open_) { stop_was_open_ = open; stop_changed_ms_ = now_; stop_changed_ = true; }
+        if (stop_changed_ && now_ - stop_changed_ms_ < static_cast<std::uint32_t>(stop_bounce_ms)) {
+            stop_noise_ ^= stop_noise_ << 13; stop_noise_ ^= stop_noise_ >> 17; stop_noise_ ^= stop_noise_ << 5;
+            return (stop_noise_ & 1u) != 0;
+        }
+        return open;
+    }
+
     void wait(std::uint32_t ms) override {
         while (ms > 0) {
             std::uint32_t dt = ms > 10 ? 10 : ms;
@@ -124,6 +139,10 @@ private:
 
     std::vector<std::unique_ptr<SimUnit>> units_;
     std::uint32_t now_ = 1000;
+    bool stop_was_open_ = false;
+    bool stop_changed_ = false;
+    std::uint32_t stop_changed_ms_ = 0;
+    std::uint32_t stop_noise_ = 0x9E3779B9u;
 };
 
 }  // namespace pnp_feeder
