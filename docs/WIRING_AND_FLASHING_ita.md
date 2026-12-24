@@ -32,7 +32,9 @@ Fino a 32 alimentatori. Con `auto_address` un'altra linea va da un alimentatore 
 
 ## 4. Arresto fisico
 
-- **Non è definito alcun ingresso di arresto fisico.** La richiesta di arresto e lo stato sicuro sono software, eseguito in un simulatore.
+- **Pulsante di arresto facoltativo, spento di fabbrica.** `stop_input = nc` e `stop_pin = <GPIO>` (di fabbrica `off` e `-1`). Collegare un contatto normalmente chiuso (NC) tra quel pin e GND; il pin richiede un pull-up (3,3 V). Anello chiuso: il nodo lavora. Pulsante premuto, filo rotto o connettore staccato: il nodo si ferma.
+- Allo scatto parte subito un arresto a tutti gli alimentatori, il battito si ferma (gli alimentatori restano nel loro stato sicuro), ogni movimento è rifiutato e l'arresto resta memorizzato. Rilasciare il pulsante non riconosce nulla: tenere chiuso l'anello per `stop_release_ms` (50) e inviare `POST /api/feeder/ack` con il token.
+- Con `stop_input = nc` e senza pin il nodo resta fermo. **Mai provato su una scheda, e non c'è ancora firmware, quindi oggi nessun pin viene letto**; lo ha eseguito solo il simulatore. La prova al banco è F-18 di [HARDWARE.md](HARDWARE.md).
 - In una macchina reale l'arresto di emergenza hardware deve interrompere da solo motori, pompa e azionamenti.
 
 ## 5. Programmazione del firmware

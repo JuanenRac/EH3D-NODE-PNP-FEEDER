@@ -17,7 +17,11 @@ Always answered, with or without the token. One line of JSON.
 | `slots` | number | the slots of the chain, from the settings |
 | `online` | number | the slots that answered the last time they were asked |
 | `safe` | bool | the node is in its safe state: it stopped the chain because the server was not heard, and moves nothing until a person acknowledges |
-| `safe_reason` | text | `server_lost`, or `none` |
+| `safe_reason` | text | `server_lost`, `stop_input`, or `none` |
+| `stop_input` | text | the setting of the stop button: `off` or `nc` |
+| `stop_pin` | number | its pin, -1 for none |
+| `stop_open` | bool | the loop counts as open now: pressed, broken, or closed for less than `stop_release_ms` |
+| `stop_latched` | bool | the physical stop was tripped and nobody has reset it |
 | `server_lost_ms` | number | milliseconds without a request with the token after which the node is safe: the setting `server_lost_ms` it runs with (1000 to 600000), said with or without the token |
 | `bus_exchanges` | number | frames sent on the bus since the start, the repeats included |
 | `bus_retries` | number | frames sent again because no good answer came back |
@@ -105,6 +109,15 @@ A feeder that holds a fault moves nothing until it is acknowledged, and it is ac
 * The node sends a heartbeat to all the feeders three times in every `link_lost_ms`, only while it is itself fine.
 * A node that has not heard the server (a request with the token) for `server_lost_ms` sends a stop to all, stops the heartbeat (so the feeders go to their safe state a moment later) and refuses to move anything until a person acknowledges it. The server must therefore ask something with the token at least once in that time. The node says it in `server_lost_ms` of `GET /api/status`, so a server does not have to guess it; asking for the status without the token reads it and does not count as the server being heard. It is not `link_lost_ms`, the watch of the feeders over the node. The watch also runs while an advance is waited for (a move cut by it is answered `safe_state`), and it is judged before a request counts, so the order that ends a silence that was already too long is refused.
 * A cut bus makes the feeders stop on their own and the node mark the slots offline after `offline_after` exchanges without an answer.
+
+## The physical stop button
+
+`stop_input` is `off` (the default) or `nc`: a normally closed contact from `stop_pin` to ground, read through a pull-up, so a press, a broken wire and an unplugged connector all read as an open loop. A value of `stop_input` that cannot be read counts as `nc`, and `nc` with no pin holds the node stopped.
+
+* An open loop trips at the first reading: the node is safe (`safe_reason` `stop_input`), a stop goes to every feeder, the heartbeat ends (a feeder that missed the stop goes to its safe state after `link_lost_ms`) and no move is accepted. An advance that is being waited for is answered `safe_state`.
+* The trip is latched. `POST /api/feeder/ack` (with no `slot`) resets it, and is refused with `stop_pressed` until the loop has been closed for `stop_release_ms`. The feeders that went to their safe state are then acknowledged one by one, as after a lost server.
+* The pin is read at the start, before every request, at every turn of the node and while an advance is waited for. It is not a safety system: the cut of the power of the motors must not depend on this node.
+* Checked on the simulator only: no board has read this pin.
 
 ## The frame `eh3d.feeder/1`
 

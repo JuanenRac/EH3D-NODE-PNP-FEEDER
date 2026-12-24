@@ -85,6 +85,7 @@ In `feeder.cfg`; a wrong value is reported and the default stays.
 | `bus_retries / offline_after / reply_timeout_ms` | `2 / 3 / 20` | Repeats, failures to offline, reply time. |
 | `fault_window / fault_limit` | `6 / 3` | Faults in the window that disable a feeder. |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | Stop without token and its rate limit. |
+| `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | Stop button: `off` or `nc` (broken wire stops), its pin, and how long the loop must stay closed. |
 | `token_brake_tries` | `5` | Wrong tokens before a source is blocked. |
 
 ## Safety and stop behaviour
@@ -93,6 +94,7 @@ In `feeder.cfg`; a wrong value is reported and the default stays.
 - A feeder that hears nothing for `link_lost_ms` stops and holds `FDR-L01`.
 - `stop` works during an advance and by default needs no token.
 - A faulted feeder moves nothing until the cause is gone and it is acknowledged; `FDR-D01` needs `reenable=1`.
+- Optional stop button (NC contact, `stop_input = nc` and `stop_pin`, off by default): a press or a broken wire stops the whole chain at once and latches until the loop is closed and `POST /api/feeder/ack` is sent. Simulator only: not tried on a board.
 - **Not a safety system**: the machine's emergency stop and interlocks come first.
 
 ## Error codes

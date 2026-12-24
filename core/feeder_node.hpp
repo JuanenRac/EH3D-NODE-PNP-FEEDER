@@ -17,7 +17,8 @@
 //   POST /api/feeder/stop                  stops every feeder at once
 //   POST /api/discover                     asks every slot again who is there
 // The words are built here so that the server, the desktop programs and the tests read the same ones. A node without a token refuses every request that moves or changes
-// something. If the server is not heard for `server_lost_ms` the node stops the chain and refuses to move it until a person acknowledges.
+// something. If the server is not heard for `server_lost_ms` the node stops the chain and refuses to move it until a person acknowledges. The physical stop button
+// (core/stop_input.hpp, off by default) does the same at once, and the acknowledgement is refused while its loop is open.
 #pragma once
 
 #include <cstdint>
@@ -183,6 +184,7 @@ public:
 
     /// At power-up: look for the feeders and start the watch over the server.
     void start() {
+        poll_stop();
         ctrl_.discover();
         server_seen_ = bus_.now_ms();
         started_ = server_seen_;
@@ -190,6 +192,8 @@ public:
     }
 
     bool safe() const { return safe_; }
+    bool stop_open() const { return stop_.open(); }
+    bool stop_latched() const { return stop_.latched(); }
     const std::string& safe_reason() const { return safe_reason_; }
     Controller& controller() { return ctrl_; }
 
@@ -211,6 +215,7 @@ public:
         const bool status = r.path == "/api/status";
         if (status && r.method != "GET") return {405, error_body("bad_method")};
         if (!status && !known(r)) return {404, error_body("not_found")};
+        poll_stop();  // every order is judged with a fresh reading of the stop button
         const std::uint32_t now = bus_.now_ms();
         const bool stop_order = r.path == "/api/feeder/stop" && r.method == "POST";
         // a source that sent too many wrong tokens is refused for a while, whatever token it sends now (the right one included: it must not tell a guess from the answer); the stop and the
@@ -261,6 +266,7 @@ public:
         }
         if (r.path == "/api/feeder/ack" && !query_has(r.query, "slot")) {
             if (!safe_) return {200, result_body(true, "not_held", 0)};
+            if (!stop_.reset()) return {409, result_body(false, "stop_pressed", 0)};
             safe_ = false;
             safe_reason_.clear();
             ctrl_.discover();
@@ -339,6 +345,8 @@ public:
         w.begin_object();
         w.field("node", cfg_.name).field("version", kVersion).field("slots", cfg_.slots).field("online", online);
         w.field("safe", safe_).field("safe_reason", safe_ ? safe_reason_ : std::string("none"));
+        w.field("stop_input", stop_mode_text(cfg_.stop_input)).field("stop_pin", cfg_.stop_pin);
+        w.field("stop_open", stop_.open()).field("stop_latched", stop_.latched());
         // the time of the watch over the server, from the settings the node runs with: whoever asks can tell how often it has to
         w.field("server_lost_ms", cfg_.server_lost_ms);
         w.field("bus_exchanges", static_cast<long long>(ctrl_.exchanges())).field("bus_retries", static_cast<long long>(ctrl_.retries()));
@@ -373,8 +381,19 @@ public:
     }
 
 private:
-    /// The server has been silent for too long: the chain is stopped.
+    /// Reads the stop button, when the settings have one; the first open reading stops the chain. With no pin to read the loop counts as open.
+    void poll_stop() {
+        if (cfg_.stop_input == StopMode::Off) return;
+        const bool level_high = cfg_.stop_pin < 0 || bus_.read_stop_level(cfg_.stop_pin);
+        if (!stop_.update(level_high, bus_.now_ms(), static_cast<std::uint32_t>(cfg_.stop_release_ms))) return;
+        safe_ = true;
+        safe_reason_ = "stop_input";
+        ctrl_.halt();
+    }
+
+    /// The stop button, and a server that has been silent for too long: the chain is stopped.
     void watch() {
+        poll_stop();
         if (!safe_ && bus_.now_ms() - server_seen_ > static_cast<std::uint32_t>(cfg_.server_lost_ms)) {
             safe_ = true;
             safe_reason_ = "server_lost";
@@ -427,6 +446,7 @@ private:
     std::uint32_t open_stop_at_ = 0;     // when the last stop with no token was taken
     bool open_stop_seen_ = false;
     bool safe_ = false;
+    StopInput stop_;
     bool moving_ = false;
     std::string safe_reason_;
     std::uint32_t server_seen_ = 0;

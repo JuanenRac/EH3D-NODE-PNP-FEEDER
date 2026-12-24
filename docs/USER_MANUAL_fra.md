@@ -85,6 +85,7 @@ Dans `feeder.cfg` ; une valeur fausse est signalée et le défaut reste.
 | `bus_retries / offline_after / reply_timeout_ms` | `2 / 3 / 20` | Répétitions, échecs avant hors ligne, délai de réponse. |
 | `fault_window / fault_limit` | `6 / 3` | Défauts dans la fenêtre qui désactivent. |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | Arrêt sans jeton et sa cadence. |
+| `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | Bouton d'arrêt : `off` ou `nc` (un fil coupé arrête), sa broche et la durée de boucle fermée exigée. |
 | `token_brake_tries` | `5` | Mauvais jetons avant blocage. |
 
 ## Sécurité et comportement à l'arrêt
@@ -93,6 +94,7 @@ Dans `feeder.cfg` ; une valeur fausse est signalée et le défaut reste.
 - Un alimentateur qui n'entend rien pendant `link_lost_ms` s'arrête et retient `FDR-L01`.
 - `stop` agit pendant une avance et ne demande pas de jeton par défaut.
 - Un alimentateur en défaut ne bouge pas tant que la cause n'est pas levée et acquittée ; `FDR-D01` exige `reenable=1`.
+- Bouton d'arrêt facultatif (contact NC, `stop_input = nc` et `stop_pin`, désactivé par défaut) : un appui ou un fil coupé arrête aussitôt toute la chaîne, verrouillé jusqu'à ce que la boucle soit fermée et `POST /api/feeder/ack` envoyé. Simulateur seulement : non essayé sur une carte.
 - **Pas un système de sécurité** : l'arrêt d'urgence et les interverrouillages de la machine priment.
 
 ## Codes d'erreur

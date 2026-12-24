@@ -85,6 +85,7 @@ ctest --test-dir build/host --output-on-failure
 | `bus_retries / offline_after / reply_timeout_ms` | `2 / 3 / 20` | 重发次数、判离线的失败次数、应答时间。 |
 | `fault_window / fault_limit` | `6 / 3` | 窗口内达到几次故障即停用。 |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | 无令牌停止及限制。 |
+| `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | 停止按钮：`off` 或 `nc`（断线即停）、引脚，以及回路需保持闭合的时间。 |
 | `token_brake_tries` | `5` | 锁定前允许的错误令牌次数。 |
 
 ## 安全与停机行为
@@ -93,6 +94,7 @@ ctest --test-dir build/host --output-on-failure
 - 超过 `link_lost_ms` 收不到任何消息的供料器停止并保持 `FDR-L01`。
 - 送料过程中 `stop` 同样有效，默认无需令牌。
 - 有故障的供料器在原因消除并确认前不动作；`FDR-D01` 需要 `reenable=1`。
+- 可选停止按钮（常闭触点，`stop_input = nc` 和 `stop_pin`，默认关闭）：按下或断线时整条链立即停止，并保持锁定，直到回路闭合并发送 `POST /api/feeder/ack`。仅在模拟器中验证，未在电路板上试过。
 - **不是安全系统**：机器自身的急停和互锁优先。
 
 ## 错误代码

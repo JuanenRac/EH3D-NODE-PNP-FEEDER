@@ -32,7 +32,9 @@ Até 32 alimentadores. Com `auto_address` há mais uma linha de alimentador em a
 
 ## 4. Paragem física
 
-- **Não está definida nenhuma entrada de paragem física.** O pedido de paragem e o estado seguro são software, executado num simulador.
+- **Botão de paragem opcional, desligado de origem.** `stop_input = nc` e `stop_pin = <GPIO>` (de origem `off` e `-1`). Ligue um contacto normalmente fechado (NC) entre esse pino e GND; o pino precisa de pull-up (3,3 V). Circuito fechado: o nó trabalha. Botão premido, fio partido ou conector solto: o nó para.
+- Ao disparar, envia de imediato uma paragem a todos os alimentadores, suspende o batimento (ficam no seu estado seguro), recusa qualquer movimento e a paragem fica retida. Largar o botão não reconhece nada: mantenha o circuito fechado durante `stop_release_ms` (50) e envie `POST /api/feeder/ack` com o token.
+- Com `stop_input = nc` e sem pino, o nó fica parado. **Nunca foi experimentado numa placa e ainda não há firmware, por isso hoje não se lê nenhum pino**; só o simulador o executou. O ensaio de bancada é o F-18 de [HARDWARE.md](HARDWARE.md).
 - Numa máquina real a paragem de emergência física tem de cortar motores, bomba e variadores por si mesma.
 
 ## 5. Gravação do firmware

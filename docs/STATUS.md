@@ -6,7 +6,7 @@ EH3D-NODE-PNP-FEEDER is the logic of a node, tested against a simulator. It has 
 
 ## Capabilities
 
-The official state of each capability is in `REQUIREMENTS.md`. The register has 95 requirements: 91 implemented, 4 prototype, 0 planned and 0 validated. By progress: 91 done, 4 partial, 0 pending and 0 blocked. This page never states a state that `REQUIREMENTS.md` does not.
+The official state of each capability is in `REQUIREMENTS.md`. The register has 104 requirements: 100 implemented, 4 prototype, 0 planned and 0 validated. By progress: 100 done, 4 partial, 0 pending and 0 blocked. This page never states a state that `REQUIREMENTS.md` does not.
 
 ## What is simulated
 

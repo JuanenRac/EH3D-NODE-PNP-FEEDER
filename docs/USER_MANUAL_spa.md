@@ -85,6 +85,7 @@ En `feeder.cfg`; un valor erróneo se informa y queda el valor por defecto.
 | `bus_retries / offline_after / reply_timeout_ms` | `2 / 3 / 20` | Repeticiones, fallos hasta fuera de línea, tiempo de respuesta. |
 | `fault_window / fault_limit` | `6 / 3` | Fallos en la ventana que deshabilitan un alimentador. |
 | `open_stop / open_stop_gap_ms` | `1 / 250` | Parada sin token y su límite. |
+| `stop_input / stop_pin / stop_release_ms` | `off / -1 / 50` | Botón de parada: `off` o `nc` (un cable roto para), su pin y cuánto debe seguir cerrado el lazo. |
 | `token_brake_tries` | `5` | Tokens erróneos antes de bloquear un origen. |
 
 ## Seguridad y comportamiento de parada
@@ -93,6 +94,7 @@ En `feeder.cfg`; un valor erróneo se informa y queda el valor por defecto.
 - Un alimentador que no oye nada durante `link_lost_ms` se para y retiene `FDR-L01`.
 - `stop` funciona durante un avance y por defecto no necesita token.
 - Un alimentador en fallo no mueve nada hasta que la causa desaparezca y se reconozca; `FDR-D01` necesita `reenable=1`.
+- Botón de parada opcional (contacto NC, `stop_input = nc` y `stop_pin`, desactivado de fábrica): una pulsación o un cable roto para al instante toda la cadena y queda enclavada hasta que el lazo se cierre y se envíe `POST /api/feeder/ack`. Solo en simulador: sin probar en placa.
 - **No es un sistema de seguridad**: el paro de emergencia y los enclavamientos de la máquina van primero.
 
 ## Códigos de error
