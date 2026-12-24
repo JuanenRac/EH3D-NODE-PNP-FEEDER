@@ -53,7 +53,7 @@ Each line is one part of this repository and the light says how far it is today.
 |---|---|---|
 | Logic and simulator | 🟡 | The rules of the node run against a simulator with a fixed seed; 151 tests pass on a computer. |
 | Network contract | 🟡 | The words of the node are written in docs/CONTRACT.md and a test fails when the page and the answers differ; the server's plugin does not use this node yet. |
-| Firmware | 🟠 | The firmware for the board is not written yet: only the plain helpers of the shared base are imported. |
+| Firmware | 🟠 | No firmware image is built yet: the layer over the pins of the board runs only with simulated pins. |
 | Real hardware | 🔴 | Nothing has run on a motor, a tape sensor or a bus of feeders. |
 
 ## 🎯 Overview
@@ -173,7 +173,7 @@ EH3D-NODE-PNP-FEEDER/
 
 **Known limits today**
 
-* No firmware, motor driver, tape sensor or bus transceiver is written; the simulated tape and noise are made up. The address of a feeder is its slot, unless `auto_address` is on: then the chain gives 1, 2, 3 in its order (on a simulated line; no wiring exists).
+* There is no firmware image: the stepper driver, the tape sensors and the bus drivers run only with simulated pins, and the simulated tape and noise are made up. The address of a feeder is its slot, unless `auto_address` is on: then the chain gives 1, 2, 3 in its order (on a simulated line; no wiring exists).
 
 **Next**
 

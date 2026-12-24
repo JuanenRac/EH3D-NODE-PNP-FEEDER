@@ -8,6 +8,10 @@ All notable changes to this project are documented here.
 
 - A wiring and flashing guide in eight languages (`docs/WIRING_AND_FLASHING.md` and its translations): board, pins, power, inputs and outputs, the physical stop, how to flash the published files and how to check the result; what is not known is said so. Linked from the user manual.
 
+### Fixed
+
+- **The documentation matches the code:** the status, the scope and the README files say that there is no firmware image and that the drivers of the stepper, the sensors and the buses run only with simulated pins, instead of saying that they are not written.
+
 ## [0.0.7] - Token limits, stop without a token and frame reading in the simulator
 ### Added
 

@@ -53,7 +53,7 @@ Ogni riga è una parte di questo repository e il semaforo dice a che punto è og
 |---|---|---|
 | Logica e simulatore | 🟡 | Le regole del nodo girano contro un simulatore con seme fisso; 151 test superati su un computer. |
 | Contratto di rete | 🟡 | Le parole del nodo sono scritte in docs/CONTRACT.md e un test fallisce quando pagina e risposte differiscono; il plugin del server non usa ancora questo nodo. |
-| Firmware | 🟠 | Il firmware della scheda non è ancora scritto: sono importati solo gli aiuti semplici della base condivisa. |
+| Firmware | 🟠 | Non viene ancora costruita alcuna immagine del firmware: lo strato sopra i pin della scheda gira solo con pin simulati. |
 | Hardware reale | 🔴 | Nulla è girato su un motore, un sensore di nastro o un bus di alimentatori. |
 
 ## 🎯 Panoramica
@@ -173,7 +173,7 @@ EH3D-NODE-PNP-FEEDER/
 
 **Limiti noti oggi**
 
-* Non sono scritti firmware, driver del motore, sensore di nastro né transceiver del bus; il nastro e il rumore simulati sono inventati. L'indirizzo di un alimentatore è la sua posizione, salvo che `auto_address` sia attivo: allora la catena dà 1, 2, 3 nel suo ordine (su una linea simulata; non esiste alcun cablaggio).
+* Non esiste un'immagine del firmware: il driver del motore passo-passo, i sensori del nastro e i driver del bus girano solo con pin simulati, e il nastro e il rumore simulati sono inventati. L'indirizzo di un alimentatore è la sua posizione, salvo che `auto_address` sia attivo: allora la catena dà 1, 2, 3 nel suo ordine (su una linea simulata; non esiste alcun cablaggio).
 
 **Prossimi passi**
 

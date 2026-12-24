@@ -2,7 +2,7 @@
 
 ## Current state
 
-EH3D-NODE-PNP-FEEDER is the logic of a node, tested against a simulator. It has a settings file, the rules of the tape feeders, the words of the node on the network and a simulator, the frame of the chain bus and the three buses it can travel on (RS-485, CAN and I2C). The tests run on Windows and Linux in the CI. Nothing has moved a real tape feeders: the firmware is not written, and nothing has been connected to a motor, a pump, a valve or a sensor.
+EH3D-NODE-PNP-FEEDER is the logic of a node, tested against a simulator. It has a settings file, the rules of the tape feeders, the words of the node on the network and a simulator, the frame of the chain bus and the three buses it can travel on (RS-485, CAN and I2C). The tests run on Windows and Linux in the CI. Nothing has moved a real tape feeder: there is no firmware image (the layer over the pins runs only with simulated pins), and nothing has been connected to a motor, a sensor or a bus.
 
 ## Capabilities
 

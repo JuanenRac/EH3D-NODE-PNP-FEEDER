@@ -53,7 +53,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 |---|---|---|
 | Lógica e simulador | 🟡 | As regras do nó correm contra um simulador com semente fixa; 151 testes passam num computador. |
 | Contrato de rede | 🟡 | As palavras do nó estão escritas em docs/CONTRACT.md e um teste falha quando a página e as respostas diferem; o plugin do servidor ainda não usa este nó. |
-| Firmware | 🟠 | O firmware da placa ainda não está escrito: só foram importados os auxiliares simples da base partilhada. |
+| Firmware | 🟠 | Ainda não é construída nenhuma imagem de firmware: a camada sobre os pinos da placa só corre com pinos simulados. |
 | Hardware real | 🔴 | Nada correu em um motor, um sensor de fita ou um barramento de alimentadores. |
 
 ## 🎯 Visão geral
@@ -173,7 +173,7 @@ EH3D-NODE-PNP-FEEDER/
 
 **Limites conhecidos hoje**
 
-* Não há firmware, controlador do motor, sensor de fita nem transcetor do barramento escritos; a fita e o ruído simulados são inventados. O endereço de um alimentador é a sua posição, a não ser que `auto_address` esteja ativo: então a cadeia dá 1, 2, 3 pela sua ordem (numa linha simulada; não existe cablagem).
+* Não há imagem de firmware: o controlador do motor passo a passo, os sensores de fita e os controladores do barramento só correm com pinos simulados, e a fita e o ruído simulados são inventados. O endereço de um alimentador é a sua posição, a não ser que `auto_address` esteja ativo: então a cadeia dá 1, 2, 3 pela sua ordem (numa linha simulada; não existe cablagem).
 
 **A seguir**
 

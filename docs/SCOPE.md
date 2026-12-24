@@ -23,7 +23,7 @@ It is for the assembly of boards and of their components. It is not for taking u
 
 * No decision about the limits of a machine, its interlocks or its emergency stop (see below).
 * No handling of objects, no arms and no robots: this is the feeder of a machine that places components on boards.
-* No tape sensor, motor, transceiver, CAN controller or I2C master is driven yet: that is the firmware, which is not written.
+* No tape sensor, motor, transceiver, CAN controller or I2C master is driven yet: there is no firmware image, and their drivers run only with simulated pins.
 
 ## What it never decides
 
