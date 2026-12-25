@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-151-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-184-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.8-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**正直さの確認 - 今日実際に動くもの：** シミュレーションで動作するノードです。ロジックは実物でテスト済みですが、ファームウェアもハードウェアもありません。ノードの規則はコンピュータ上でシミュレータに対して動作します（151 件のテストが成功）が、ここにあるものはファームウェアとしてビルドされたことも、書き込まれたことも、モーター、テープセンサー、フィーダーのバスに接続されたこともありません。
+**正直さの確認 - 今日実際に動くもの：** シミュレーションで動作するノードです。ロジックは実物でテスト済みですが、パネル用ファームウェアはビルドできますが、基板で実行したことはなく、ハードウェアもありません。ノードの規則はコンピュータ上でシミュレータに対して動作します（184 件のテストが成功）が、ここにあるものは書き込まれたことも、モーター、テープセンサー、フィーダーのバスに接続されたこともありません。
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | バージョン | `0.0.8` |
 | 成熟度 | 足場 |
-| テスト | 151 |
+| テスト | 184 |
 | 技術スタック | C++17 (host tests), Python 3.10+ |
 | 実機での動作 | まだハードウェアでは実行していません |
 
@@ -51,9 +51,9 @@ GPL-3.0-or-later - see LICENSE
 
 | 領域 | 状態 | ここでの意味 |
 |---|---|---|
-| ロジックとシミュレータ | 🟡 | ノードの規則は固定シードのシミュレータに対して動作し、151 件のテストがコンピュータ上で成功します。 |
+| ロジックとシミュレータ | 🟡 | ノードの規則は固定シードのシミュレータに対して動作し、184 件のテストがコンピュータ上で成功します。 |
 | ネットワーク契約 | 🟡 | ノードの語は docs/CONTRACT.md に書かれており、ページと応答が異なるとテストが失敗します。サーバーのプラグインはまだこのノードを使っていません。 |
-| ファームウェア | 🟠 | ファームウェアのイメージはまだビルドしていません。ボードのピンの上の層は、模擬ピンでのみ動きます。 |
+| ファームウェア | 🟠 | パネル用ファームウェア（Webパネル、ネットワーク、USB経由のWi-Fi設定、署名付き更新）はESP32-S3向けにビルドできますが、基板で実行したことはありません。機械の出力は一切駆動しません。 |
 | 実機ハードウェア | 🔴 | モーター、テープセンサー、フィーダーのバスでは何も動いていません。 |
 
 ## 🎯 概要
@@ -116,11 +116,11 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 テスト
 
-151 件のテスト：固定シードの C++ ホストテスト（シミュレータとネットワークの語を動かし、契約ページと応答を比較）と、リポジトリの Python テストです。CI は C++ テストを AddressSanitizer と UBSan でも実行します。
+184 件のテスト：固定シードの C++ ホストテスト（シミュレータとネットワークの語を動かし、契約ページと応答を比較）と、リポジトリの Python テストです。CI は C++ テストを AddressSanitizer と UBSan でも実行します。
 
 ## 🏗️ ビルドとリリース
 
-バージョンは `eh3d.project.json` にあり、各バージョンは [CHANGELOG.md](CHANGELOG.md) に項目があります。ファームウェアのビルドはまだありません。できた場合は GitHub Actions だけでビルドします。ソフトウェアは GPL-3.0-or-later、ノードの機構部品は CC-BY-SA、電子回路は CERN-OHL-S で公開する予定です（[docs/HARDWARE.md](docs/HARDWARE.md) を参照）。
+バージョンは `eh3d.project.json` にあり、各バージョンは [CHANGELOG.md](CHANGELOG.md) に項目があります。パネル用ファームウェア（[docs/FIRMWARE.md](docs/FIRMWARE.md) を参照）は ESP-IDF 5.5.5 でビルドし、手動で起動するワークフローも使えます。バイナリは公開していません。ソフトウェアは GPL-3.0-or-later、ノードの機構部品は CC-BY-SA、電子回路は CERN-OHL-S で公開する予定です（[docs/HARDWARE.md](docs/HARDWARE.md) を参照）。
 
 ## 📂 リポジトリの構成
 
@@ -142,6 +142,11 @@ EH3D-NODE-PNP-FEEDER/
 │   ├── feeder_node.hpp version.hpp                                                                                                          ネットワーク上のノードの語
 │   ├── feeder_sim.hpp                                                                                                                       PC 上のチェーン：テープ、センサー、障害付き 3 種のバスの 1 つ
 │   └── json.hpp auth.hpp semver.hpp backoff.hpp task_health.hpp stored_load.hpp memory_budget.hpp net_text.hpp node_id.hpp civil_time.hpp   ノード間で共有する単純な補助部分。ツールで同一に保つ
+├── main/
+│   ├── app_main.cpp web_server.cpp                                                                                                          パネル用ファームウェアとWebサーバー
+│   └── network.cpp improv_serial.cpp                                                                                                        ネットワークとUSB経由のWi-Fi設定
+├── panel/
+│   └── index.html app.js text.js style.css                                                                                                  パネルのページ（8言語）
 ├── tests/
 │   ├── check.hpp CMakeLists.txt                                                                                                             テストの枠組みとビルド方法
 │   ├── test_frame.cpp                                                                                                                       フレーム、検査、ノイズ、設定ファイル
@@ -157,6 +162,11 @@ EH3D-NODE-PNP-FEEDER/
 ├── tools/                                                                                                                                   リポジトリ チェック、そのテスト、画像のツール
 ├── images/                                                                                                                                  バナーとアーキテクチャ・リポジトリ構成の図
 ├── .github/                                                                                                                                 CI とダッシュボードのワークフロー、Issue と PR のテンプレート
+├── CMakeLists.txt                                                                                                                           ファームウェアのビルド
+├── partitions.csv                                                                                                                           フラッシュの区画
+├── sdkconfig.defaults                                                                                                                       ビルド設定
+├── sdkconfig.board.s3-eth                                                                                                                   有線ボード
+├── sdkconfig.board.s3-wifi                                                                                                                  Wi-Fiボード
 ├── eh3d.project.json                                                                                                                        マニフェスト：バージョン、役割、成熟度、ビルドコマンド
 ├── feeder.cfg.example                                                                                                                       すべての設定と既定値・範囲
 ├── VERSION                                                                                                                                  リポジトリのバージョン
@@ -173,7 +183,7 @@ EH3D-NODE-PNP-FEEDER/
 
 **現時点で分かっている制限**
 
-* ファームウェアのイメージはありません。ステッピングモーターのドライバー、テープセンサー、バスのドライバーは模擬ピンでのみ動き、模擬したテープとノイズは仮のものです。フィーダーのアドレスはスロットですが、`auto_address` がオンの場合はチェーンがその順に 1、2、3 を割り当てます（シミュレートした線上のみで、配線は存在しません）。
+* 機械部分のファームウェアはありません。出力、センサー、バスは模擬ピンでのみ動きます。パネル用ファームウェアは機械のピンを一切駆動せず、基板で実行したこともありません。配線ガイドのピンは案です。フィーダーのアドレスはスロットですが、`auto_address` がオンの場合はチェーンがその順に 1、2、3 を割り当てます（シミュレートした線上のみで、配線は存在しません）。
 
 **次のステップ**
 

@@ -16,7 +16,7 @@ La lógica del nodo de los alimentadores de cinta de una máquina pick and place
 
 ## 2. Placa y alimentación
 
-**No hay firmware para este nodo: todavía no hay nada que grabar ni que cablear.** La placa controladora (se prevé un módulo ESP32-S3), los controladores, motores, sensores y fuente no están elegidos, y no se ha construido ninguna placa.
+**El firmware de este nodo solo lleva el panel, la red, la configuración Wi-Fi por USB y la actualización firmada ([FIRMWARE.md](FIRMWARE.md)): no acciona ninguna salida, no lee ningún sensor y nunca se ha ejecutado en una placa.** La placa está propuesta (ESP32-S3-WROOM-1 N16R8, o Waveshare ESP32-S3-ETH con cable); los controladores, motores, sensores y fuente no están elegidos.
 
 ## 3. Cableado: entradas y salidas
 
@@ -30,11 +30,21 @@ Lo que sigue es la forma preliminar del hardware ([HARDWARE.md](HARDWARE.md)), n
 
 Hasta 32 alimentadores. Con `auto_address` hay además una línea de alimentador a alimentador; su pin y niveles no están decididos.
 
+**Pines propuestos, sin verificar en ninguna placa.** Están libres en los dos perfiles de placa si no se usa cámara ni tarjeta SD. El firmware no configura ninguno.
+
+| Señal | GPIO |
+|---|---|
+| RS-485 TX / RX / DE-RE | 17 / 18 / 16 |
+| CAN TX / RX | 15 / 21 |
+| I2C SDA / SCL | 1 / 2 |
+| Línea de direccionamiento (`auto_address`) | 47 |
+| Botón de parada (`stop_pin`) | 38 |
+
 ## 4. Parada física
 
 - **Botón de parada opcional, desactivado de fábrica.** `stop_input = nc` y `stop_pin = <GPIO>` (de fábrica `off` y `-1`). Conecte un contacto normalmente cerrado (NC) entre ese pin y GND; el pin necesita pull-up (3,3 V). Lazo cerrado: el nodo trabaja. Botón pulsado, cable roto o conector suelto: el nodo se para.
 - Al dispararse envía parada a todos los alimentadores, detiene el latido (los alimentadores quedan en su estado seguro), rechaza todo movimiento y queda enclavada. Soltar el botón no rearma nada: deje el lazo cerrado durante `stop_release_ms` (50) y envíe `POST /api/feeder/ack` con el token.
-- Con `stop_input = nc` y sin pin, el nodo queda parado. **Nunca se ha probado en una placa y todavía no hay firmware, así que hoy no se lee ningún pin**; solo lo ha ejecutado el simulador. La prueba de banco es la F-18 de [HARDWARE.md](HARDWARE.md).
+- Con `stop_input = nc` y sin pin, el nodo queda parado. **Nunca se ha probado en una placa y el firmware todavía no lee ningún pin**; solo lo ha ejecutado el simulador. La prueba de banco es la F-18 de [HARDWARE.md](HARDWARE.md).
 - En una máquina real la parada de emergencia física debe cortar motores, bomba y variadores por sí misma.
 
 ## 5. Grabación del firmware

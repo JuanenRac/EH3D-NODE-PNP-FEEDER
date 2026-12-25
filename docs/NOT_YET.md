@@ -4,7 +4,7 @@ Good ideas that are not in the current version. Writing them here keeps anybody 
 
 | Idea | Why not yet | Revisit when |
 |---|---|---|
-| The firmware for the board | The logic and the layer over the pins (`core/feeder_firmware.hpp`: the words of the network, the stepper, the sensors and the RS-485 direction line) run on a computer with simulated pins; the panel and update parts of the shared base are imported when the firmware is built | the first board is chosen |
+| The machine part of the firmware for the board | The logic and the layer over the pins (`core/feeder_firmware.hpp`: the words of the network, the stepper, the sensors and the RS-485 direction line) run on a computer with simulated pins; the panel and network parts of the shared base are in `main/` (`FIRMWARE.md`); the machine part is not | the first board is chosen |
 | A motor driver and the tape sensors on a bench | The drivers are written against simulated pins; the current, the speed, the thresholds and the stall line need a motor and sensors on a bench to be tuned | a bench with one feeder is there |
 | Another bus, or two buses at once | The chain uses one of RS-485, CAN or I2C, chosen in the settings; a mixed chain needs a bridge that nobody asked for | a machine needs a feeder on a bus the node does not speak |
 | The wiring of the line that gives the order of the chain | Automatic addressing is written against a simulated line from each feeder to the next; the pin, the levels and the timing need a board | the wiring of the chain is decided |

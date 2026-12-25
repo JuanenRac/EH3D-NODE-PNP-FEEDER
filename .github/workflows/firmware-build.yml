@@ -1,0 +1,51 @@
+# =============================================================================
+# EH3D-NODE-PNP-FEEDER - Manual firmware build in the ESP-IDF container
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D)
+# GPL-3.0-or-later - see LICENSE
+# =============================================================================
+# Started by hand only: compiling in the ESP-IDF container takes minutes. It builds the panel firmware for both board profiles and keeps the images as an artifact. It signs and publishes nothing.
+name: Firmware build (manual)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.board }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [s3-eth, s3-wifi]
+    container:
+      image: espressif/idf:v5.5.5@sha256:a9231d0697ab8f7517cc072e93b7c83e04907bfbfba80b6440d7dbbf90665cf2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image
+        shell: bash
+        env:
+          BOARD: ${{ matrix.board }}
+        run: |
+          . "$IDF_PATH/export.sh"
+          defaults="sdkconfig.defaults;sdkconfig.board.$BOARD"
+          idf.py -B "build/$BOARD" -D "SDKCONFIG=build/$BOARD/sdkconfig" -D "SDKCONFIG_DEFAULTS=$defaults" set-target esp32s3
+          idf.py -B "build/$BOARD" -D "SDKCONFIG=build/$BOARD/sdkconfig" -D "SDKCONFIG_DEFAULTS=$defaults" build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: firmware-${{ matrix.board }}
+          if-no-files-found: error
+          path: |
+            build/${{ matrix.board }}/*.bin
+            build/${{ matrix.board }}/bootloader/bootloader.bin
+            build/${{ matrix.board }}/partition_table/partition-table.bin
+            build/${{ matrix.board }}/flasher_args.json

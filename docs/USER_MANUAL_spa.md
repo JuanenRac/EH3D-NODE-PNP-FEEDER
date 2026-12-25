@@ -6,7 +6,7 @@
 
 La lógica de un nodo para los alimentadores de cinta de una máquina pick and place: hasta 32 alimentadores en cadena (RS-485, CAN o I2C). Avanza la cinta según su paso, cuenta piezas, vigila alveolo, tensión y film, retiene un fallo ante un atasco y para si pierde el servidor.
 
-Estado: **solo simulador. No hay firmware que grabar, y no se ha conectado a ningún motor, sensor ni bus.**
+Estado: **la parte de máquina funciona solo en el simulador. El firmware lleva el panel, la red y la actualización firmada; nunca se ha ejecutado en una placa, no acciona ninguna salida y no se ha conectado a ningún motor, sensor ni bus.**
 
 ## Cableado
 
@@ -146,7 +146,7 @@ Rechazos de las peticiones:
 
 ## Límites
 
-- Sin firmware; cinta, ruido y bus simulados.
+- Sin firmware para la parte de máquina; cinta, ruido y bus simulados.
 - Solo cinta: ni bandejas, tubos ni piezas sueltas.
 - Un bus cada vez; la corrección de posición de toma no la alimenta ninguna cámara.
 - HTTP en claro: solo red de taller.

@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **A web administration panel, the Wi-Fi set-up over USB (Improv) and a signed firmware update, in a new panel firmware for the ESP32-S3:** `main/`, `panel/` (eight languages) and the shared base of the suite, with users, sign-in (with limits on wrong passwords), network and access point settings, restart, factory reset and log, over HTTP or HTTPS and for private networks only. An uploaded image is installed only with the signature of the EH3D release key, for this node and board and with a newer version. The firmware configures no output of the machine and does not serve the words of the contract. It builds with ESP-IDF 5.5.5 and **has never run on a board**. See `docs/FIRMWARE.md`.
+- **Proposed pins for the machine part** in the wiring guide (eight languages): proposed, not verified on any board.
+
 ## [0.0.8] - Physical stop input, off by default, and documentation
 
 ### Changed
@@ -24,6 +29,9 @@ All notable changes to this project are documented here.
 ### Added
 
 - A user manual in eight languages (`docs/USER_MANUAL.md` and its translations), written from the code: wiring as the code defines it, first setup, interfaces, settings, safety, errors, limits and what was never tried on real boards.
+### Added
+
+- **A web administration panel and the Wi-Fi set-up over USB (Improv), in a new panel firmware for the ESP32-S3:** `main/`, `panel/` (eight languages) and the shared base of the suite, with users, sign-in (with limits on wrong passwords), network and access point settings, restart, factory reset and log, over HTTP or HTTPS and for private networks only; Improv takes a network only while the node has no user. It drives no output of the node and does not serve the words of the contract. Nine host tests of what it decides and five of the panel files; the firmware sources were checked for syntax against ESP-IDF 5.5.5 and have **not been built in CI or run on a board**. See `docs/FIRMWARE.md`; `.github/workflows/firmware-build.yml` is started by hand.
 
 ### Security
 

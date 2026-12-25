@@ -6,7 +6,7 @@
 
 A lógica de um nó para os alimentadores de fita de uma máquina pick and place: até 32 alimentadores em cadeia (RS-485, CAN ou I2C). Avança a fita pelo seu passo, conta peças, vigia alvéolo, tensão e película, retém uma falha num encravamento e para se perder o servidor.
 
-Estado: **só simulador. Não há firmware para gravar e nada foi ligado a motor, sensor ou bus.**
+Estado: **a parte de máquina só funciona no simulador. O firmware tem o painel, a rede e a atualização assinada; nunca correu numa placa, não aciona nenhuma saída e nada foi ligado a motor, sensor ou bus.**
 
 ## Cablagem
 
@@ -146,7 +146,7 @@ Recusas dos pedidos:
 
 ## Limites
 
-- Sem firmware; fita, ruído e bus simulados.
+- Sem firmware para a parte de máquina; fita, ruído e bus simulados.
 - Só fita: sem tabuleiros, tubos ou peças soltas.
 - Um bus de cada vez; a correção de recolha não é alimentada por nenhuma câmara.
 - HTTP em claro: só rede de oficina.

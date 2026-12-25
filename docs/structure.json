@@ -139,6 +139,79 @@
       }
     },
     {
+      "name": "main/",
+      "span": 3,
+      "accent": "b",
+      "sub": {
+        "en": "the panel firmware (ESP32-S3)",
+        "es": "el firmware del panel (ESP32-S3)",
+        "de": "die Panel-Firmware (ESP32-S3)",
+        "fr": "le firmware du panneau (ESP32-S3)",
+        "it": "il firmware del pannello (ESP32-S3)",
+        "ja": "パネル用ファームウェア（ESP32-S3）",
+        "zh": "面板固件（ESP32-S3）",
+        "pt": "o firmware do painel (ESP32-S3)"
+      },
+      "rows": [
+        {
+          "name": "app_main.cpp web_server.cpp",
+          "desc": {
+            "en": "the panel firmware and its web server",
+            "es": "el firmware del panel y su servidor web",
+            "de": "die Panel-Firmware und ihr Webserver",
+            "fr": "le firmware du panneau et son serveur web",
+            "it": "il firmware del pannello e il suo server web",
+            "ja": "パネル用ファームウェアとWebサーバー",
+            "zh": "面板固件及其网页服务器",
+            "pt": "o firmware do painel e o seu servidor web"
+          }
+        },
+        {
+          "name": "network.cpp improv_serial.cpp",
+          "desc": {
+            "en": "the network and the Wi-Fi set-up over USB",
+            "es": "la red y la configuración Wi-Fi por USB",
+            "de": "Netzwerk und WLAN-Einrichtung über USB",
+            "fr": "le réseau et la configuration Wi-Fi par USB",
+            "it": "la rete e la configurazione Wi-Fi via USB",
+            "ja": "ネットワークとUSB経由のWi-Fi設定",
+            "zh": "网络和通过 USB 的 Wi-Fi 设置",
+            "pt": "a rede e a configuração Wi-Fi por USB"
+          }
+        }
+      ]
+    },
+    {
+      "name": "panel/",
+      "span": 3,
+      "accent": "c",
+      "sub": {
+        "en": "the page of the panel",
+        "es": "la página del panel",
+        "de": "die Seite des Panels",
+        "fr": "la page du panneau",
+        "it": "la pagina del pannello",
+        "ja": "パネルのページ",
+        "zh": "面板页面",
+        "pt": "a página do painel"
+      },
+      "rows": [
+        {
+          "name": "index.html app.js text.js style.css",
+          "desc": {
+            "en": "the page of the panel, in eight languages",
+            "es": "la página del panel, en ocho idiomas",
+            "de": "die Seite des Panels in acht Sprachen",
+            "fr": "la page du panneau, en huit langues",
+            "it": "la pagina del pannello, in otto lingue",
+            "ja": "パネルのページ（8言語）",
+            "zh": "面板页面（八种语言）",
+            "pt": "a página do painel, em oito idiomas"
+          }
+        }
+      ]
+    },
+    {
       "name": "tests/",
       "span": 3,
       "accent": "b",
@@ -357,6 +430,71 @@
             "ja": "CI とダッシュボードのワークフロー、Issue と PR のテンプレート",
             "zh": "CI 与仪表板工作流、Issue 和 PR 模板",
             "pt": "fluxos de CI e do painel, modelos de issues e pull requests"
+          }
+        },
+        {
+          "name": "CMakeLists.txt",
+          "desc": {
+            "en": "the firmware build",
+            "es": "la compilación del firmware",
+            "de": "der Firmware-Build",
+            "fr": "la compilation",
+            "it": "la compilazione",
+            "ja": "ファームウェアのビルド",
+            "zh": "固件构建",
+            "pt": "a compilação"
+          }
+        },
+        {
+          "name": "partitions.csv",
+          "desc": {
+            "en": "the flash layout",
+            "es": "el reparto de la flash",
+            "de": "die Flash-Aufteilung",
+            "fr": "le découpage flash",
+            "it": "la mappa della flash",
+            "ja": "フラッシュの区画",
+            "zh": "闪存分区",
+            "pt": "as partições"
+          }
+        },
+        {
+          "name": "sdkconfig.defaults",
+          "desc": {
+            "en": "build settings",
+            "es": "ajustes de compilación",
+            "de": "Build-Einstellungen",
+            "fr": "réglages",
+            "it": "impostazioni",
+            "ja": "ビルド設定",
+            "zh": "编译设置",
+            "pt": "definições"
+          }
+        },
+        {
+          "name": "sdkconfig.board.s3-eth",
+          "desc": {
+            "en": "cable board",
+            "es": "placa con cable",
+            "de": "Kabelplatine",
+            "fr": "carte à câble",
+            "it": "scheda con cavo",
+            "ja": "有線ボード",
+            "zh": "有线板",
+            "pt": "placa com cabo"
+          }
+        },
+        {
+          "name": "sdkconfig.board.s3-wifi",
+          "desc": {
+            "en": "Wi-Fi board",
+            "es": "placa Wi-Fi",
+            "de": "WLAN-Platine",
+            "fr": "carte Wi-Fi",
+            "it": "scheda Wi-Fi",
+            "ja": "Wi-Fiボード",
+            "zh": "Wi-Fi 板",
+            "pt": "placa Wi-Fi"
           }
         },
         {

@@ -2,11 +2,11 @@
 
 ## Current state
 
-EH3D-NODE-PNP-FEEDER is the logic of a node, tested against a simulator. It has a settings file, the rules of the tape feeders, the words of the node on the network and a simulator, the frame of the chain bus and the three buses it can travel on (RS-485, CAN and I2C). The tests run on Windows and Linux in the CI. Nothing has moved a real tape feeder: there is no firmware image (the layer over the pins runs only with simulated pins), and nothing has been connected to a motor, a sensor or a bus.
+EH3D-NODE-PNP-FEEDER is the logic of a node, tested against a simulator. It has a settings file, the rules of the tape feeders, the words of the node on the network and a simulator, the frame of the chain bus and the three buses it can travel on (RS-485, CAN and I2C). The tests run on Windows and Linux in the CI. Nothing has moved a real tape feeder: the only firmware image is the panel one (`FIRMWARE.md`: web panel, network, Wi-Fi set-up over USB and signed update; it has never run on a board), the layer over the pins of the machine runs only with simulated pins, and nothing has been connected to a motor, a sensor or a bus.
 
 ## Capabilities
 
-The official state of each capability is in `REQUIREMENTS.md`. The register has 104 requirements: 100 implemented, 4 prototype, 0 planned and 0 validated. By progress: 100 done, 4 partial, 0 pending and 0 blocked. This page never states a state that `REQUIREMENTS.md` does not.
+The official state of each capability is in `REQUIREMENTS.md`. The register has 111 requirements: 105 implemented, 6 prototype, 0 planned and 0 validated. By progress: 105 done, 6 partial, 0 pending and 0 blocked. This page never states a state that `REQUIREMENTS.md` does not.
 
 ## What is simulated
 
