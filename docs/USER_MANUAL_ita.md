@@ -6,7 +6,7 @@
 
 La logica di un nodo per gli alimentatori a nastro di una macchina pick and place: fino a 32 alimentatori in catena (RS-485, CAN o I2C). Avanza il nastro del suo passo, conta i pezzi, sorveglia tasca, tensione e film, trattiene un guasto in caso di inceppamento e si ferma se perde il server.
 
-Stato: **solo simulatore. Non c'è firmware da scrivere e nulla è stato collegato a motore, sensore o bus.**
+Stato: **la parte macchina funziona solo nel simulatore. Il firmware contiene pannello, rete e aggiornamento firmato; non ha mai girato su una scheda, non aziona alcuna uscita e nulla è stato collegato a motore, sensore o bus.**
 
 ## Cablaggio
 
@@ -146,7 +146,7 @@ Rifiuti delle richieste:
 
 ## Limiti
 
-- Nessun firmware; nastro, rumore e bus simulati.
+- Nessun firmware per la parte macchina; nastro, rumore e bus simulati.
 - Solo nastro: niente vassoi, tubi o sfusi.
 - Un bus alla volta; nessuna telecamera alimenta la correzione di presa.
 - HTTP in chiaro: solo rete di officina.

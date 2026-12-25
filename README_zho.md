@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-151-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-184-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.8-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**诚实性核对 - 今天真正能运行的内容：** 这是一个可在模拟中运行的节点：逻辑真实且经过测试，没有固件，也没有硬件。节点的规则在计算机上对模拟器运行（151 个测试通过），但这里的内容从未编译成固件、烧录，也从未连接到电机、料带传感器或供料器总线。
+**诚实性核对 - 今天真正能运行的内容：** 这是一个可在模拟中运行的节点：逻辑真实且经过测试，面板固件可以编译，但从未在电路板上运行，也没有硬件。节点的规则在计算机上对模拟器运行（184 个测试通过），但这里的内容从未烧录，也从未连接到电机、料带传感器或供料器总线。
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | 版本 | `0.0.8` |
 | 成熟度 | 脚手架 |
-| 测试 | 151 |
+| 测试 | 184 |
 | 技术栈 | C++17 (host tests), Python 3.10+ |
 | 真实硬件 | 尚未在硬件上运行 |
 
@@ -51,9 +51,9 @@ GPL-3.0-or-later - see LICENSE
 
 | 领域 | 状态 | 在这里的含义 |
 |---|---|---|
-| 逻辑与模拟器 | 🟡 | 节点的规则对固定种子的模拟器运行；151 个测试在计算机上通过。 |
+| 逻辑与模拟器 | 🟡 | 节点的规则对固定种子的模拟器运行；184 个测试在计算机上通过。 |
 | 网络契约 | 🟡 | 节点的用语写在 docs/CONTRACT.md 中，页面与应答不一致时测试会失败；服务器的插件尚未使用该节点。 |
-| 固件 | 🟠 | 尚未构建固件映像：电路板引脚之上的这一层只在模拟引脚上运行。 |
+| 固件 | 🟠 | 面板固件（网页面板、网络、USB 配置 Wi-Fi 和签名更新）可为 ESP32-S3 编译，但从未在电路板上运行；不驱动机器的任何输出。 |
 | 真实硬件 | 🔴 | 电机、料带传感器或供料器总线上尚未运行任何东西。 |
 
 ## 🎯 概述
@@ -116,11 +116,11 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 测试
 
-151 个测试：固定种子的 C++ 主机测试（运行模拟器和网络用语，并将契约页面与应答对比）以及仓库的 Python 测试。CI 还会用 AddressSanitizer 和 UBSan 运行 C++ 测试。
+184 个测试：固定种子的 C++ 主机测试（运行模拟器和网络用语，并将契约页面与应答对比）以及仓库的 Python 测试。CI 还会用 AddressSanitizer 和 UBSan 运行 C++ 测试。
 
 ## 🏗️ 构建与发布
 
-版本记录在 `eh3d.project.json` 中，每个版本在 [CHANGELOG.md](CHANGELOG.md) 中都有条目。目前还没有固件构建；固件出现后只会在 GitHub Actions 中构建。软件采用 GPL-3.0-or-later；节点的机械部件计划采用 CC-BY-SA，电子部分采用 CERN-OHL-S（见 [docs/HARDWARE.md](docs/HARDWARE.md)）。
+版本记录在 `eh3d.project.json` 中，每个版本在 [CHANGELOG.md](CHANGELOG.md) 中都有条目。面板固件（见 [docs/FIRMWARE.md](docs/FIRMWARE.md)）用 ESP-IDF 5.5.5 编译，也可用手动启动的工作流编译；不发布任何二进制文件。软件采用 GPL-3.0-or-later；节点的机械部件计划采用 CC-BY-SA，电子部分采用 CERN-OHL-S（见 [docs/HARDWARE.md](docs/HARDWARE.md)）。
 
 ## 📂 仓库结构
 
@@ -142,6 +142,11 @@ EH3D-NODE-PNP-FEEDER/
 │   ├── feeder_node.hpp version.hpp                                                                                                          节点在网络上的用语
 │   ├── feeder_sim.hpp                                                                                                                       电脑上的链路：料带、传感器、带故障的三种总线之一
 │   └── json.hpp auth.hpp semver.hpp backoff.hpp task_health.hpp stored_load.hpp memory_budget.hpp net_text.hpp node_id.hpp civil_time.hpp   各节点共享的简单辅助代码，由工具保持一致
+├── main/
+│   ├── app_main.cpp web_server.cpp                                                                                                          面板固件及其网页服务器
+│   └── network.cpp improv_serial.cpp                                                                                                        网络和通过 USB 的 Wi-Fi 设置
+├── panel/
+│   └── index.html app.js text.js style.css                                                                                                  面板页面（八种语言）
 ├── tests/
 │   ├── check.hpp CMakeLists.txt                                                                                                             测试框架及其构建方式
 │   ├── test_frame.cpp                                                                                                                       帧、校验和噪声；设置文件
@@ -157,6 +162,11 @@ EH3D-NODE-PNP-FEEDER/
 ├── tools/                                                                                                                                   仓库检查、其测试以及图片工具
 ├── images/                                                                                                                                  横幅图以及架构和仓库结构图片
 ├── .github/                                                                                                                                 CI 与仪表板工作流、Issue 和 PR 模板
+├── CMakeLists.txt                                                                                                                           固件构建
+├── partitions.csv                                                                                                                           闪存分区
+├── sdkconfig.defaults                                                                                                                       编译设置
+├── sdkconfig.board.s3-eth                                                                                                                   有线板
+├── sdkconfig.board.s3-wifi                                                                                                                  Wi-Fi 板
 ├── eh3d.project.json                                                                                                                        清单：版本、角色、成熟度和构建命令
 ├── feeder.cfg.example                                                                                                                       全部设置及其默认值和范围
 ├── VERSION                                                                                                                                  仓库的版本
@@ -173,7 +183,7 @@ EH3D-NODE-PNP-FEEDER/
 
 **目前已知的限制**
 
-* 没有固件映像：步进电机驱动、料带传感器和总线驱动只在模拟引脚上运行，模拟的料带和噪声是虚构的。供料器的地址就是其槽位，除非开启 `auto_address`：此时链路按顺序分配 1、2、3（在模拟线路上；并无接线）。
+* 机器部分没有固件：输出、传感器和总线只在模拟引脚上运行。面板固件不驱动机器的任何引脚，也从未在电路板上运行；接线指南中的引脚只是建议。供料器的地址就是其槽位，除非开启 `auto_address`：此时链路按顺序分配 1、2、3（在模拟线路上；并无接线）。
 
 **下一步**
 

@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-151-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-184-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.8-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Honesty check - what actually runs today:** a node that works in simulation: real, tested logic, with no firmware and no hardware. The rules of the node run on a computer against a simulator (151 tests pass), but nothing here has been built into firmware, flashed or connected to a motor, a tape sensor or a bus of feeders.
+**Honesty check - what actually runs today:** a node that works in simulation: real, tested logic, with a panel firmware that is built but has never run on a board, and no hardware. The rules of the node run on a computer against a simulator (184 tests pass), but nothing here has been flashed or connected to a motor, a tape sensor or a bus of feeders.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.0.8` |
 | Maturity | Scaffolding |
-| Tests | 151 |
+| Tests | 184 |
 | Stack | C++17 (host tests), Python 3.10+ |
 | On real hardware | Not run on hardware yet |
 
@@ -51,9 +51,9 @@ Each line is one part of this repository and the light says how far it is today.
 
 | Area | State | What it means here |
 |---|---|---|
-| Logic and simulator | 🟡 | The rules of the node run against a simulator with a fixed seed; 151 tests pass on a computer. |
+| Logic and simulator | 🟡 | The rules of the node run against a simulator with a fixed seed; 184 tests pass on a computer. |
 | Network contract | 🟡 | The words of the node are written in docs/CONTRACT.md and a test fails when the page and the answers differ; the server's plugin does not use this node yet. |
-| Firmware | 🟠 | No firmware image is built yet: the layer over the pins of the board runs only with simulated pins. |
+| Firmware | 🟠 | The panel firmware (web panel, network, Wi-Fi set-up over USB and signed update) builds for the ESP32-S3 and has never run on a board; it drives no output of the machine. |
 | Real hardware | 🔴 | Nothing has run on a motor, a tape sensor or a bus of feeders. |
 
 ## 🎯 Overview
@@ -116,11 +116,11 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Testing
 
-151 tests: C++ host tests with a fixed seed (they run the simulator and the words of the network and compare the contract page with the answers) and Python tests of the repository. The CI also runs the C++ tests with AddressSanitizer and UBSan.
+184 tests: C++ host tests with a fixed seed (they run the simulator and the words of the network and compare the contract page with the answers) and Python tests of the repository. The CI also runs the C++ tests with AddressSanitizer and UBSan.
 
 ## 🏗️ Build & Release
 
-The version lives in `eh3d.project.json` and each version has its entry in [CHANGELOG.md](CHANGELOG.md). There is no firmware build yet; when the firmware exists it is built only in GitHub Actions. The software is GPL-3.0-or-later; the mechanical parts of the node are meant to be released under CC-BY-SA and its electronics under CERN-OHL-S (see [docs/HARDWARE.md](docs/HARDWARE.md)).
+The version lives in `eh3d.project.json` and each version has its entry in [CHANGELOG.md](CHANGELOG.md). The panel firmware (see [docs/FIRMWARE.md](docs/FIRMWARE.md)) builds with ESP-IDF 5.5.5, also from a workflow started by hand; no binary is published. The software is GPL-3.0-or-later; the mechanical parts of the node are meant to be released under CC-BY-SA and its electronics under CERN-OHL-S (see [docs/HARDWARE.md](docs/HARDWARE.md)).
 
 ## 📂 Repository Structure
 
@@ -142,6 +142,11 @@ EH3D-NODE-PNP-FEEDER/
 │   ├── feeder_node.hpp version.hpp                                                                                                          the words of the node on the network
 │   ├── feeder_sim.hpp                                                                                                                       a chain on a computer: tape, sensors, one of three buses with faults
 │   └── json.hpp auth.hpp semver.hpp backoff.hpp task_health.hpp stored_load.hpp memory_budget.hpp net_text.hpp node_id.hpp civil_time.hpp   plain helpers shared by the nodes, kept identical by a tool
+├── main/
+│   ├── app_main.cpp web_server.cpp                                                                                                          the panel firmware and its web server
+│   └── network.cpp improv_serial.cpp                                                                                                        the network and the Wi-Fi set-up over USB
+├── panel/
+│   └── index.html app.js text.js style.css                                                                                                  the page of the panel, in eight languages
 ├── tests/
 │   ├── check.hpp CMakeLists.txt                                                                                                             the harness of the tests and how they are built
 │   ├── test_frame.cpp                                                                                                                       frames, check and noise; the settings file
@@ -157,6 +162,11 @@ EH3D-NODE-PNP-FEEDER/
 ├── tools/                                                                                                                                   the repository check, its tests and the picture tools
 ├── images/                                                                                                                                  banner and the Architecture and Repository Structure pictures
 ├── .github/                                                                                                                                 CI and dashboard workflows, issue and pull-request templates
+├── CMakeLists.txt                                                                                                                           the firmware build
+├── partitions.csv                                                                                                                           the flash layout
+├── sdkconfig.defaults                                                                                                                       build settings
+├── sdkconfig.board.s3-eth                                                                                                                   cable board
+├── sdkconfig.board.s3-wifi                                                                                                                  Wi-Fi board
 ├── eh3d.project.json                                                                                                                        manifest: version, role, maturity and build command
 ├── feeder.cfg.example                                                                                                                       all the settings with their defaults and ranges
 ├── VERSION                                                                                                                                  the version of the repository
@@ -173,7 +183,7 @@ EH3D-NODE-PNP-FEEDER/
 
 **Known limits today**
 
-* There is no firmware image: the stepper driver, the tape sensors and the bus drivers run only with simulated pins, and the simulated tape and noise are made up. The address of a feeder is its slot, unless `auto_address` is on: then the chain gives 1, 2, 3 in its order (on a simulated line; no wiring exists).
+* The machine part has no firmware: outputs, sensors and buses run only with simulated pins. The panel firmware drives no pin of the machine and has never run on a board; the pins in the wiring guide are a proposal. The address of a feeder is its slot, unless `auto_address` is on: then the chain gives 1, 2, 3 in its order (on a simulated line; no wiring exists).
 
 **Next**
 

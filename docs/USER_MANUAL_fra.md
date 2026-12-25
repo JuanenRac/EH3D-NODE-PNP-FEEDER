@@ -6,7 +6,7 @@
 
 La logique d'un nœud pour les alimentateurs à bande d'une machine de placement : jusqu'à 32 alimentateurs en chaîne (RS-485, CAN ou I2C). Il avance la bande de son pas, compte les pièces, surveille alvéole, tension et film, retient un défaut au bourrage et s'arrête s'il perd le serveur.
 
-État : **simulateur seulement. Aucun firmware à flasher, et rien n'a été relié à un moteur, un capteur ou un bus.**
+État : **la partie machine ne fonctionne qu'en simulateur. Le firmware contient le panneau, le réseau et la mise à jour signée ; il n'a jamais tourné sur une carte, ne pilote aucune sortie, et rien n'a été relié à un moteur, un capteur ou un bus.**
 
 ## Câblage
 
@@ -146,7 +146,7 @@ Refus des requêtes :
 
 ## Limites
 
-- Pas de firmware ; bande, bruit et bus simulés.
+- Pas de firmware pour la partie machine ; bande, bruit et bus simulés.
 - Bande seulement : ni plateaux, ni tubes, ni vrac.
 - Un bus à la fois ; la correction de prise n'est nourrie par aucune caméra.
 - HTTP en clair : réseau d'atelier seulement.

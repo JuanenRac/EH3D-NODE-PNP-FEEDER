@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-151-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-184-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.8-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Ehrlichkeitscheck - was heute tatsächlich läuft:** ein Knoten, der in der Simulation funktioniert: echte, getestete Logik, ohne Firmware und ohne Hardware. Die Regeln des Knotens laufen auf einem Rechner gegen einen Simulator (151 Tests bestehen), aber nichts davon wurde als Firmware gebaut, geflasht oder mit einem Motor, einem Gurtsensor oder einem Zuführerbus verbunden.
+**Ehrlichkeitscheck - was heute tatsächlich läuft:** ein Knoten, der in der Simulation funktioniert: echte, getestete Logik, mit einer Panel-Firmware, die gebaut wird, aber noch nie auf einer Platine lief, und ohne Hardware. Die Regeln des Knotens laufen auf einem Rechner gegen einen Simulator (184 Tests bestehen), aber nichts davon wurde geflasht oder mit einem Motor, einem Gurtsensor oder einem Zuführerbus verbunden.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.0.8` |
 | Reifegrad | Gerüst |
-| Tests | 151 |
+| Tests | 184 |
 | Technologie-Stack | C++17 (host tests), Python 3.10+ |
 | Auf echter Hardware | Noch nicht auf Hardware ausgeführt |
 
@@ -51,9 +51,9 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 
 | Bereich | Stand | Was das hier bedeutet |
 |---|---|---|
-| Logik und Simulator | 🟡 | Die Regeln des Knotens laufen gegen einen Simulator mit festem Seed; 151 Tests bestehen auf einem Rechner. |
+| Logik und Simulator | 🟡 | Die Regeln des Knotens laufen gegen einen Simulator mit festem Seed; 184 Tests bestehen auf einem Rechner. |
 | Netzwerkvertrag | 🟡 | Die Worte des Knotens stehen in docs/CONTRACT.md und ein Test schlägt fehl, wenn Seite und Antworten abweichen; das Plugin des Servers nutzt diesen Knoten noch nicht. |
-| Firmware | 🟠 | Es wird noch kein Firmware-Abbild gebaut: die Schicht über den Pins der Platine läuft nur mit simulierten Pins. |
+| Firmware | 🟠 | Die Panel-Firmware (Web-Panel, Netzwerk, WLAN-Einrichtung über USB und signierte Aktualisierung) wird für den ESP32-S3 gebaut und lief nie auf einer Platine; sie schaltet keinen Ausgang der Maschine. |
 | Echte Hardware | 🔴 | Auf einem Motor, einem Gurtsensor oder einem Zuführerbus ist noch nichts gelaufen. |
 
 ## 🎯 Überblick
@@ -116,11 +116,11 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Tests
 
-151 Tests: C++-Tests auf dem Rechner mit festem Seed (sie lassen den Simulator und die Netzwerkworte laufen und vergleichen die Vertragsseite mit den Antworten) und Python-Tests des Repositorys. Die CI führt die C++-Tests auch mit AddressSanitizer und UBSan aus.
+184 Tests: C++-Tests auf dem Rechner mit festem Seed (sie lassen den Simulator und die Netzwerkworte laufen und vergleichen die Vertragsseite mit den Antworten) und Python-Tests des Repositorys. Die CI führt die C++-Tests auch mit AddressSanitizer und UBSan aus.
 
 ## 🏗️ Build und Veröffentlichung
 
-Die Version steht in `eh3d.project.json` und jede Version hat ihren Eintrag in [CHANGELOG.md](CHANGELOG.md). Einen Firmware-Build gibt es noch nicht; sobald es Firmware gibt, wird sie nur in GitHub Actions gebaut. Die Software ist GPL-3.0-or-later; die mechanischen Teile des Knotens sollen unter CC-BY-SA und seine Elektronik unter CERN-OHL-S veröffentlicht werden (siehe [docs/HARDWARE.md](docs/HARDWARE.md)).
+Die Version steht in `eh3d.project.json` und jede Version hat ihren Eintrag in [CHANGELOG.md](CHANGELOG.md). Die Panel-Firmware (siehe [docs/FIRMWARE.md](docs/FIRMWARE.md)) wird mit ESP-IDF 5.5.5 gebaut, auch durch einen von Hand gestarteten Workflow; es wird kein Binary veröffentlicht. Die Software ist GPL-3.0-or-later; die mechanischen Teile des Knotens sollen unter CC-BY-SA und seine Elektronik unter CERN-OHL-S veröffentlicht werden (siehe [docs/HARDWARE.md](docs/HARDWARE.md)).
 
 ## 📂 Struktur des Repositorys
 
@@ -142,6 +142,11 @@ EH3D-NODE-PNP-FEEDER/
 │   ├── feeder_node.hpp version.hpp                                                                                                          die Worte des Knotens im Netzwerk
 │   ├── feeder_sim.hpp                                                                                                                       eine Kette am Rechner: Gurt, Sensoren, einer von drei Bussen mit Fehlern
 │   └── json.hpp auth.hpp semver.hpp backoff.hpp task_health.hpp stored_load.hpp memory_budget.hpp net_text.hpp node_id.hpp civil_time.hpp   einfache Helfer, die alle Knoten teilen und ein Werkzeug gleich hält
+├── main/
+│   ├── app_main.cpp web_server.cpp                                                                                                          die Panel-Firmware und ihr Webserver
+│   └── network.cpp improv_serial.cpp                                                                                                        Netzwerk und WLAN-Einrichtung über USB
+├── panel/
+│   └── index.html app.js text.js style.css                                                                                                  die Seite des Panels in acht Sprachen
 ├── tests/
 │   ├── check.hpp CMakeLists.txt                                                                                                             der Rahmen der Tests und wie sie gebaut werden
 │   ├── test_frame.cpp                                                                                                                       Rahmen, Prüfung und Rauschen; die Einstellungsdatei
@@ -157,6 +162,11 @@ EH3D-NODE-PNP-FEEDER/
 ├── tools/                                                                                                                                   die Repository-Prüfung, ihre Tests und die Bild-Werkzeuge
 ├── images/                                                                                                                                  Banner und die Bilder von Architektur und Repository-Struktur
 ├── .github/                                                                                                                                 CI- und Dashboard-Workflows, Vorlagen für Issues und Pull Requests
+├── CMakeLists.txt                                                                                                                           der Firmware-Build
+├── partitions.csv                                                                                                                           die Flash-Aufteilung
+├── sdkconfig.defaults                                                                                                                       Build-Einstellungen
+├── sdkconfig.board.s3-eth                                                                                                                   Kabelplatine
+├── sdkconfig.board.s3-wifi                                                                                                                  WLAN-Platine
 ├── eh3d.project.json                                                                                                                        Manifest: Version, Rolle, Reifegrad und Build-Befehl
 ├── feeder.cfg.example                                                                                                                       alle Einstellungen mit Standardwerten und Bereichen
 ├── VERSION                                                                                                                                  die Version des Repositorys
@@ -173,7 +183,7 @@ EH3D-NODE-PNP-FEEDER/
 
 **Bekannte Grenzen heute**
 
-* Es gibt kein Firmware-Abbild: der Schrittmotortreiber, die Gurtsensoren und die Bustreiber laufen nur mit simulierten Pins, und der simulierte Gurt und das Rauschen sind erfunden. Die Adresse eines Zuführers ist sein Platz, außer `auto_address` ist an: dann gibt die Kette 1, 2, 3 in ihrer Reihenfolge (auf einer simulierten Leitung; es gibt keine Verdrahtung).
+* Der Maschinenteil hat keine Firmware: Ausgänge, Sensoren und Busse laufen nur mit simulierten Pins. Die Panel-Firmware schaltet keinen Pin der Maschine und lief nie auf einer Platine; die Pins der Verdrahtungsanleitung sind ein Vorschlag. Die Adresse eines Zuführers ist sein Platz, außer `auto_address` ist an: dann gibt die Kette 1, 2, 3 in ihrer Reihenfolge (auf einer simulierten Leitung; es gibt keine Verdrahtung).
 
 **Als Nächstes**
 

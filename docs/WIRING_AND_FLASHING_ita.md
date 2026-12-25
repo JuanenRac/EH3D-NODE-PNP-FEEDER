@@ -16,7 +16,7 @@ La logica del nodo per gli alimentatori a nastro di una pick and place.
 
 ## 2. Scheda e alimentazione
 
-**Non esiste firmware per questo nodo: non c'è ancora nulla da programmare né da cablare.** La scheda di controllo (si prevede un modulo ESP32-S3), i driver, motori, sensori e alimentatore non sono scelti, e nessuna scheda è stata costruita.
+**Il firmware di questo nodo contiene solo pannello, rete, configurazione Wi-Fi via USB e aggiornamento firmato ([FIRMWARE.md](FIRMWARE.md)): non aziona alcuna uscita, non legge alcun sensore e non ha mai girato su una scheda.** La scheda è proposta (ESP32-S3-WROOM-1 N16R8, o Waveshare ESP32-S3-ETH con cavo); driver, motori, sensori e alimentatore non sono scelti.
 
 ## 3. Cablaggio: ingressi e uscite
 
@@ -30,11 +30,21 @@ Quanto segue è la forma preliminare dell'hardware ([HARDWARE.md](HARDWARE.md)),
 
 Fino a 32 alimentatori. Con `auto_address` un'altra linea va da un alimentatore al successivo; pin e livelli non sono decisi.
 
+**Pin proposti, non verificati su nessuna scheda.** Sono liberi in entrambi i profili di scheda se non si usano fotocamera né scheda SD. Il firmware non ne configura nessuno.
+
+| Segnale | GPIO |
+|---|---|
+| RS-485 TX / RX / DE-RE | 17 / 18 / 16 |
+| CAN TX / RX | 15 / 21 |
+| I2C SDA / SCL | 1 / 2 |
+| Linea di indirizzamento (`auto_address`) | 47 |
+| Pulsante di arresto (`stop_pin`) | 38 |
+
 ## 4. Arresto fisico
 
 - **Pulsante di arresto facoltativo, spento di fabbrica.** `stop_input = nc` e `stop_pin = <GPIO>` (di fabbrica `off` e `-1`). Collegare un contatto normalmente chiuso (NC) tra quel pin e GND; il pin richiede un pull-up (3,3 V). Anello chiuso: il nodo lavora. Pulsante premuto, filo rotto o connettore staccato: il nodo si ferma.
 - Allo scatto parte subito un arresto a tutti gli alimentatori, il battito si ferma (gli alimentatori restano nel loro stato sicuro), ogni movimento è rifiutato e l'arresto resta memorizzato. Rilasciare il pulsante non riconosce nulla: tenere chiuso l'anello per `stop_release_ms` (50) e inviare `POST /api/feeder/ack` con il token.
-- Con `stop_input = nc` e senza pin il nodo resta fermo. **Mai provato su una scheda, e non c'è ancora firmware, quindi oggi nessun pin viene letto**; lo ha eseguito solo il simulatore. La prova al banco è F-18 di [HARDWARE.md](HARDWARE.md).
+- Con `stop_input = nc` e senza pin il nodo resta fermo. **Mai provato su una scheda, e il firmware non legge ancora alcun pin**; lo ha eseguito solo il simulatore. La prova al banco è F-18 di [HARDWARE.md](HARDWARE.md).
 - In una macchina reale l'arresto di emergenza hardware deve interrompere da solo motori, pompa e azionamenti.
 
 ## 5. Programmazione del firmware

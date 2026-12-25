@@ -16,7 +16,7 @@ Die Logik des Knotens für die Bandzuführungen eines Bestückautomaten.
 
 ## 2. Platine und Versorgung
 
-**Für diesen Knoten gibt es keine Firmware: noch nichts zu flashen und nichts zu verdrahten.** Steuerplatine (vorgesehen ist ein ESP32-S3-Modul), Treiber, Motoren, Sensoren und Netzteil sind nicht gewählt, und es wurde keine Platine gebaut.
+**Die Firmware dieses Knotens enthält nur Panel, Netzwerk, WLAN-Einrichtung über USB und signierte Aktualisierung ([FIRMWARE.md](FIRMWARE.md)): Sie schaltet keinen Ausgang, liest keinen Sensor und lief nie auf einer Platine.** Die Platine ist vorgeschlagen (ESP32-S3-WROOM-1 N16R8 oder Waveshare ESP32-S3-ETH mit Kabel); Treiber, Motoren, Sensoren und Netzteil sind nicht gewählt.
 
 ## 3. Verdrahtung: Ein- und Ausgänge
 
@@ -30,11 +30,21 @@ Das Folgende ist die vorläufige Form der Hardware ([HARDWARE.md](HARDWARE.md)),
 
 Bis zu 32 Zuführungen. Mit `auto_address` läuft eine weitere Leitung von Zuführung zu Zuführung; Pin und Pegel sind nicht festgelegt.
 
+**Vorgeschlagene Pins, auf keiner Platine geprüft.** Sie sind in beiden Platinenprofilen frei, wenn weder Kamera noch SD-Karte genutzt wird. Die Firmware konfiguriert keinen davon.
+
+| Signal | GPIO |
+|---|---|
+| RS-485 TX / RX / DE-RE | 17 / 18 / 16 |
+| CAN TX / RX | 15 / 21 |
+| I2C SDA / SCL | 1 / 2 |
+| Adressleitung (`auto_address`) | 47 |
+| Stopptaster (`stop_pin`) | 38 |
+
 ## 4. Physischer Stopp
 
 - **Optionaler Stopptaster, ab Werk aus.** `stop_input = nc` und `stop_pin = <GPIO>` (ab Werk `off` und `-1`). Einen Öffner (NC) zwischen diesen Pin und GND schalten; der Pin braucht einen Pull-up (3,3 V). Kreis geschlossen: der Knoten arbeitet. Taster gedrückt, Kabelbruch oder Stecker gezogen: der Knoten stoppt.
 - Beim Auslösen geht sofort ein Stopp an alle Zuführer, der Herzschlag endet (die Zuführer halten dann ihren sicheren Zustand), jede Bewegung wird verweigert und der Stopp bleibt verriegelt. Das Loslassen quittiert nichts: den Kreis `stop_release_ms` (50) lang geschlossen lassen und `POST /api/feeder/ack` mit Token senden.
-- Mit `stop_input = nc` ohne Pin bleibt der Knoten gestoppt. **Nie auf einer Platine erprobt, und es gibt noch keine Firmware, heute wird also kein Pin gelesen**; nur der Simulator hat es ausgeführt. Der Prüfstandstest ist F-18 in [HARDWARE.md](HARDWARE.md).
+- Mit `stop_input = nc` ohne Pin bleibt der Knoten gestoppt. **Nie auf einer Platine erprobt, und die Firmware liest noch keinen Pin**; nur der Simulator hat es ausgeführt. Der Prüfstandstest ist F-18 in [HARDWARE.md](HARDWARE.md).
 - An einer echten Maschine muss der Hardware-Not-Halt Motoren, Pumpe und Antriebe selbst abschalten.
 
 ## 5. Flashen

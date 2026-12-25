@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-151-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-184-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.8-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Verifica di onestà - cosa funziona oggi:** un nodo che funziona in simulazione: logica reale e provata, senza firmware e senza hardware. Le regole del nodo girano su un computer contro un simulatore (151 test superati), ma nulla qui è stato compilato come firmware, scritto su una scheda o collegato a un motore, un sensore di nastro o un bus di alimentatori.
+**Verifica di onestà - cosa funziona oggi:** un nodo che funziona in simulazione: logica reale e provata, con un firmware del pannello che si compila ma non ha mai girato su una scheda, e senza hardware. Le regole del nodo girano su un computer contro un simulatore (184 test superati), ma nulla qui è stato scritto su una scheda o collegato a un motore, un sensore di nastro o un bus di alimentatori.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versione | `0.0.8` |
 | Maturità | Impalcatura |
-| Test | 151 |
+| Test | 184 |
 | Stack tecnologico | C++17 (host tests), Python 3.10+ |
 | Su hardware reale | Non ancora eseguito su hardware |
 
@@ -51,9 +51,9 @@ Ogni riga è una parte di questo repository e il semaforo dice a che punto è og
 
 | Area | Stato | Cosa significa qui |
 |---|---|---|
-| Logica e simulatore | 🟡 | Le regole del nodo girano contro un simulatore con seme fisso; 151 test superati su un computer. |
+| Logica e simulatore | 🟡 | Le regole del nodo girano contro un simulatore con seme fisso; 184 test superati su un computer. |
 | Contratto di rete | 🟡 | Le parole del nodo sono scritte in docs/CONTRACT.md e un test fallisce quando pagina e risposte differiscono; il plugin del server non usa ancora questo nodo. |
-| Firmware | 🟠 | Non viene ancora costruita alcuna immagine del firmware: lo strato sopra i pin della scheda gira solo con pin simulati. |
+| Firmware | 🟠 | Il firmware del pannello (pannello web, rete, configurazione Wi-Fi via USB e aggiornamento firmato) si compila per l'ESP32-S3 e non ha mai girato su una scheda; non aziona alcuna uscita della macchina. |
 | Hardware reale | 🔴 | Nulla è girato su un motore, un sensore di nastro o un bus di alimentatori. |
 
 ## 🎯 Panoramica
@@ -116,11 +116,11 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Test
 
-151 test: test C++ su computer con seme fisso (eseguono il simulatore e le parole della rete e confrontano la pagina del contratto con le risposte) e test Python del repository. La CI esegue i test C++ anche con AddressSanitizer e UBSan.
+184 test: test C++ su computer con seme fisso (eseguono il simulatore e le parole della rete e confrontano la pagina del contratto con le risposte) e test Python del repository. La CI esegue i test C++ anche con AddressSanitizer e UBSan.
 
 ## 🏗️ Compilazione e rilascio
 
-La versione vive in `eh3d.project.json` e ogni versione ha la sua voce in [CHANGELOG.md](CHANGELOG.md). Non c'è ancora una compilazione del firmware; quando esisterà sarà compilato solo in GitHub Actions. Il software è GPL-3.0-or-later; le parti meccaniche del nodo saranno rilasciate con CC-BY-SA e la sua elettronica con CERN-OHL-S (vedi [docs/HARDWARE.md](docs/HARDWARE.md)).
+La versione vive in `eh3d.project.json` e ogni versione ha la sua voce in [CHANGELOG.md](CHANGELOG.md). Il firmware del pannello (vedi [docs/FIRMWARE.md](docs/FIRMWARE.md)) si compila con ESP-IDF 5.5.5, anche con un workflow avviato a mano; non viene pubblicato alcun binario. Il software è GPL-3.0-or-later; le parti meccaniche del nodo saranno rilasciate con CC-BY-SA e la sua elettronica con CERN-OHL-S (vedi [docs/HARDWARE.md](docs/HARDWARE.md)).
 
 ## 📂 Struttura del repository
 
@@ -142,6 +142,11 @@ EH3D-NODE-PNP-FEEDER/
 │   ├── feeder_node.hpp version.hpp                                                                                                          le parole del nodo sulla rete
 │   ├── feeder_sim.hpp                                                                                                                       una catena sul computer: nastro, sensori, uno di tre bus con guasti
 │   └── json.hpp auth.hpp semver.hpp backoff.hpp task_health.hpp stored_load.hpp memory_budget.hpp net_text.hpp node_id.hpp civil_time.hpp   aiuti semplici condivisi dai nodi, tenuti uguali da uno strumento
+├── main/
+│   ├── app_main.cpp web_server.cpp                                                                                                          il firmware del pannello e il suo server web
+│   └── network.cpp improv_serial.cpp                                                                                                        la rete e la configurazione Wi-Fi via USB
+├── panel/
+│   └── index.html app.js text.js style.css                                                                                                  la pagina del pannello, in otto lingue
 ├── tests/
 │   ├── check.hpp CMakeLists.txt                                                                                                             la struttura delle prove e come si compilano
 │   ├── test_frame.cpp                                                                                                                       frame, controllo e rumore; il file delle impostazioni
@@ -157,6 +162,11 @@ EH3D-NODE-PNP-FEEDER/
 ├── tools/                                                                                                                                   il controllo del repository, i suoi test e gli strumenti delle immagini
 ├── images/                                                                                                                                  banner e le immagini di Architettura e Struttura del repository
 ├── .github/                                                                                                                                 workflow di CI e della dashboard, modelli di issue e pull request
+├── CMakeLists.txt                                                                                                                           la compilazione
+├── partitions.csv                                                                                                                           la mappa della flash
+├── sdkconfig.defaults                                                                                                                       impostazioni
+├── sdkconfig.board.s3-eth                                                                                                                   scheda con cavo
+├── sdkconfig.board.s3-wifi                                                                                                                  scheda Wi-Fi
 ├── eh3d.project.json                                                                                                                        manifesto: versione, ruolo, maturità e comando di compilazione
 ├── feeder.cfg.example                                                                                                                       tutte le impostazioni con valori predefiniti e intervalli
 ├── VERSION                                                                                                                                  la versione del repository
@@ -173,7 +183,7 @@ EH3D-NODE-PNP-FEEDER/
 
 **Limiti noti oggi**
 
-* Non esiste un'immagine del firmware: il driver del motore passo-passo, i sensori del nastro e i driver del bus girano solo con pin simulati, e il nastro e il rumore simulati sono inventati. L'indirizzo di un alimentatore è la sua posizione, salvo che `auto_address` sia attivo: allora la catena dà 1, 2, 3 nel suo ordine (su una linea simulata; non esiste alcun cablaggio).
+* La parte macchina non ha firmware: uscite, sensori e bus funzionano solo con pin simulati. Il firmware del pannello non aziona alcun pin della macchina e non ha mai girato su una scheda; i pin della guida di cablaggio sono una proposta. L'indirizzo di un alimentatore è la sua posizione, salvo che `auto_address` sia attivo: allora la catena dà 1, 2, 3 nel suo ordine (su una linea simulata; non esiste alcun cablaggio).
 
 **Prossimi passi**
 
