@@ -49,18 +49,25 @@
 
 ## 5. 烧录固件
 
-不发布任何二进制文件。每个版本提供源代码：从本仓库最新版本下载 `eh3d-node-pnp-feeder-<version>-source.zip` 和 `eh3d-node-pnp-feeder-<version>-source.zip.sha256`。
+本仓库 0.0.9 起的版本提供固件镜像。**均为实验性质：从未在实际电路板上试过。**从最新版本把 `eh3d-node-pnp-feeder-<version>-s3-eth-complete.bin` 和 `eh3d-node-pnp-feeder-<version>-s3-eth-complete.bin.sha256` 下载到同一文件夹（Wi-Fi 板用 `s3-wifi`）。
 
 在 PowerShell 中校验下载。两个值必须一致，否则不要使用该文件。
 
 ```powershell
-(Get-FileHash .\eh3d-node-pnp-feeder-*-source.zip -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-pnp-feeder-*-source.zip.sha256
+(Get-FileHash .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin.sha256
+```
+
+用 USB 数据线连接电路板，把镜像写到地址 `0x0`（`COM5` 为示例）。这会**覆盖已保存的设置和用户**。`-app.bin` 文件仅用于节点运行后在面板中更新固件。
+
+```powershell
+py -m pip install esptool
+py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 (Get-Item .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin).FullName
 ```
 
 ### 没有电路板标记的镜像，以及用数据线恢复
 
-面板更新会拒绝所有未标明电路板的镜像（`wrong_firmware`）。本节点的任何发布版本都没有提供过镜像；在标记能保留在镜像中之前从源码编译的镜像没有标记，会被拒绝，请编译当前源码。运行旧编译版本的节点可以照常更新。
+面板更新会拒绝所有未标明电路板的镜像（`wrong_firmware`）。各版本提供的镜像带有标记；在标记能保留在镜像中之前从源码编译的镜像没有标记，会被拒绝，请使用某个版本的镜像或编译当前源码。运行旧编译版本的节点可以照常更新。
 
 要用数据线把任意镜像写入节点（旧镜像，或恢复无法通过网络更新的节点），请连接 USB 线，并在该源码上运行以下命令（Wi-Fi 板用 `s3-wifi`；`COM5` 为示例）。数据线方式不检查标记。尚未在实际电路板上试过。
 
@@ -70,7 +77,7 @@ idf.py -p COM5 -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.board.s3-eth"
 
 ## 6. 首次启动
 
-解压后在其文件夹中编译，并对照模拟器运行逻辑：
+下载该版本的源代码（其页面上的“Source code (zip)”链接），解压后在其文件夹中编译，并对照模拟器运行逻辑：
 
 ```powershell
 cmake -S tests -B build/host

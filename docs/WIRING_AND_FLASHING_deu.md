@@ -49,18 +49,25 @@ Bis zu 32 Zuführungen. Mit `auto_address` läuft eine weitere Leitung von Zufü
 
 ## 5. Flashen
 
-Es wird kein Binärimage veröffentlicht. Jedes Release enthält den Quellcode: `eh3d-node-pnp-feeder-<version>-source.zip` und `eh3d-node-pnp-feeder-<version>-source.zip.sha256` aus dem neuesten Release dieses Repositorys laden.
+Die Releases dieses Repositorys ab 0.0.9 enthalten Firmware-Abbilder. **Sie sind experimentell: nie an einer Platine erprobt.** Lade `eh3d-node-pnp-feeder-<version>-s3-eth-complete.bin` und `eh3d-node-pnp-feeder-<version>-s3-eth-complete.bin.sha256` aus dem neuesten Release in einen Ordner (`s3-wifi` für die WLAN-Platine).
 
 Den Download in PowerShell prüfen. Beide Werte müssen gleich sein, sonst die Datei nicht verwenden.
 
 ```powershell
-(Get-FileHash .\eh3d-node-pnp-feeder-*-source.zip -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-pnp-feeder-*-source.zip.sha256
+(Get-FileHash .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin.sha256
+```
+
+Schließe die Platine mit einem USB-Datenkabel an und schreibe das Abbild an die Adresse `0x0` (`COM5` ist ein Beispiel). Dabei werden **die gespeicherten Einstellungen und Benutzer überschrieben**. Die Datei `-app.bin` ist nur für die Firmware-Aktualisierung im Panel gedacht, wenn der Knoten läuft.
+
+```powershell
+py -m pip install esptool
+py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 (Get-Item .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin).FullName
 ```
 
 ### Abbilder ohne Platinenmarke und Wiederherstellung per Kabel
 
-Die Aktualisierung über das Panel weist jedes Abbild zurück, das seine Platine nicht nennt (`wrong_firmware`). Keine Version hat ein Abbild dieses Knotens veröffentlicht; ein aus dem Quellcode gebautes Abbild von früher, in dem die Marke fehlte, wird abgelehnt: Baue den aktuellen Quellcode. Ein Knoten mit älterem Stand wird wie gewohnt aktualisiert.
+Die Aktualisierung über das Panel weist jedes Abbild zurück, das seine Platine nicht nennt (`wrong_firmware`). Die Abbilder der Releases tragen die Marke; ein aus dem Quellcode gebautes Abbild von früher, in dem die Marke fehlte, wird abgelehnt: Nimm das Abbild eines Releases oder baue den aktuellen Quellcode. Ein Knoten mit älterem Stand wird wie gewohnt aktualisiert.
 
 Um per Kabel ein beliebiges Abbild aufzuspielen (ein altes, oder um einen Knoten wiederherzustellen, der sich nicht über das Netz aktualisieren lässt), schließe das USB-Kabel an und führe dies im betreffenden Quellcode aus (`s3-wifi` für die WLAN-Platine; `COM5` ist ein Beispiel). Das Kabel prüft die Marke nicht. Nicht an einer Platine erprobt.
 
@@ -70,7 +77,7 @@ idf.py -p COM5 -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.board.s3-eth"
 
 ## 6. Erster Start
 
-Das Archiv entpacken und in seinem Ordner die Logik gegen den Simulator bauen und ausführen:
+Den Quellcode des Releases herunterladen (Link „Source code (zip)“ auf seiner Seite), entpacken und in seinem Ordner die Logik gegen den Simulator bauen und ausführen:
 
 ```powershell
 cmake -S tests -B build/host

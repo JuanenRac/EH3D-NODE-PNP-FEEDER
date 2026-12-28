@@ -49,18 +49,25 @@
 
 ## 5. ファームウェアの書き込み
 
-バイナリーは公開していません。各リリースはソースコードです。このリポジトリの最新リリースから `eh3d-node-pnp-feeder-<version>-source.zip` と `eh3d-node-pnp-feeder-<version>-source.zip.sha256` をダウンロードします。
+このリポジトリの 0.0.9 以降のリリースにはファームウェアのイメージが入っています。**実験版です。実機では一度も試していません。**最新リリースから `eh3d-node-pnp-feeder-<version>-s3-eth-complete.bin` と `eh3d-node-pnp-feeder-<version>-s3-eth-complete.bin.sha256` を同じフォルダーにダウンロードします（Wi-Fi 基板は `s3-wifi`）。
 
 PowerShell でダウンロードを確認します。2 つの値が一致しない場合、そのファイルは使わないでください。
 
 ```powershell
-(Get-FileHash .\eh3d-node-pnp-feeder-*-source.zip -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-pnp-feeder-*-source.zip.sha256
+(Get-FileHash .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin.sha256
+```
+
+データ通信対応の USB ケーブルで基板を接続し、イメージをアドレス `0x0` に書き込みます（`COM5` は例です）。**保存された設定とユーザーは上書きされます。**`-app.bin` は、ノードが動作してからパネルでファームウェアを更新するためのものです。
+
+```powershell
+py -m pip install esptool
+py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 (Get-Item .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin).FullName
 ```
 
 ### 基板マークのないイメージと、ケーブルでの復旧
 
-パネルからの更新は、基板名のないイメージをすべて拒否します（`wrong_firmware`）。このノードのイメージを公開したリリースはありません。マークがイメージに残るようになる前にソースからビルドしたイメージにはマークがなく、拒否されます。現在のソースをビルドしてください。以前のビルドで動いているノードは、通常どおり更新できます。
+パネルからの更新は、基板名のないイメージをすべて拒否します（`wrong_firmware`）。リリースのイメージにはマークがあります。マークがイメージに残るようになる前にソースからビルドしたイメージにはマークがなく、拒否されます。リリースのイメージを使うか、現在のソースをビルドしてください。以前のビルドで動いているノードは、通常どおり更新できます。
 
 ケーブルで任意のイメージを書き込むとき（古いもの、またはネットワーク経由で更新できないノードの復旧）は、USB ケーブルを接続し、そのソースで次を実行します（Wi-Fi 基板は `s3-wifi`。`COM5` は例です）。ケーブルではマークを確認しません。実機では未検証です。
 
@@ -70,7 +77,7 @@ idf.py -p COM5 -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.board.s3-eth"
 
 ## 6. 初回起動
 
-アーカイブを展開し、そのフォルダーでロジックをビルドしてシミュレーターで実行します:
+リリースのソースコード（そのページの「Source code (zip)」リンク）をダウンロードして展開し、そのフォルダーでロジックをビルドしてシミュレーターで実行します:
 
 ```powershell
 cmake -S tests -B build/host

@@ -6,6 +6,10 @@ All notable changes to this project are documented here.
 
 ## [0.0.9] - Experimental first release, not tried on a board
 
+### Changed
+
+- **The releases carry firmware images (experimental, never tried on a board):** `firmware-build.yml` makes for `s3-eth` and `s3-wifi` the `-app.bin` and `-complete.bin` images, unsigned and each naming its board, with `SHA256SUMS`, a build manifest and a build-provenance attestation; they are signed outside GitHub. The flashing guide (eight languages) and the README say how to check and write them.
+
 ### Security
 
 - **CHANGE OF BEHAVIOUR: the panel update refuses a firmware image that names no board (`wrong_firmware`; tested on a computer, not on a board):** `kRequireMark` is on. No release has published an image of this node; images built from source before the mark was kept in them are refused and can only be put on a node by cable (see the wiring and flashing guide). `main/node_guard.cpp` now keeps the mark in the image by itself (`start()` reads it through a volatile pointer, so the linker cannot drop it) and refuses to compile when the mark and the board of the build differ.

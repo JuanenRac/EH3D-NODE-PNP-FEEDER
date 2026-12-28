@@ -47,18 +47,25 @@ Up to 32 feeders. With `auto_address` one more line goes from feeder to feeder; 
 
 ## 5. Flashing
 
-No binary is published. Each release holds the source code: download `eh3d-node-pnp-feeder-<version>-source.zip` and `eh3d-node-pnp-feeder-<version>-source.zip.sha256` from the latest release of this repository.
+The releases of this repository from 0.0.9 on hold firmware images. **They are experimental: never tried on a board.** Download `eh3d-node-pnp-feeder-<version>-s3-eth-complete.bin` and `eh3d-node-pnp-feeder-<version>-s3-eth-complete.bin.sha256` into one folder from the latest release (`s3-wifi` for the Wi-Fi board).
 
 Check the download in PowerShell. The two values must be equal; if not, do not use the file.
 
 ```powershell
-(Get-FileHash .\eh3d-node-pnp-feeder-*-source.zip -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-pnp-feeder-*-source.zip.sha256
+(Get-FileHash .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin.sha256
+```
+
+Connect the board with a USB data cable and write the image at address `0x0` (`COM5` is an example). This **overwrites the stored settings and users**. The `-app.bin` file is only for the firmware update of the panel, once the node runs.
+
+```powershell
+py -m pip install esptool
+py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 (Get-Item .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin).FullName
 ```
 
 ### Images with no board mark, and recovery by cable
 
-The panel update refuses every image that does not name its board (`wrong_firmware`). No release has published an image of this node; an image built from source before the mark was kept in it carries none and is refused, so build the current source instead. A node that still runs an older build is updated as usual.
+The panel update refuses every image that does not name its board (`wrong_firmware`). The images of the releases carry the mark; an image built from source before the mark was kept in it carries none and is refused, so use the image of a release or build the current source. A node that still runs an older build is updated as usual.
 
 To put any image on a node by cable (an older one, or to recover a node that cannot be updated over the network), connect the USB cable and run this on that source (`s3-wifi` for the Wi-Fi board; `COM5` is an example). The cable does not check the mark. Not tried on a board.
 
@@ -68,7 +75,7 @@ idf.py -p COM5 -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.board.s3-eth"
 
 ## 6. First start
 
-Extract the archive and, in its folder, build and run the logic against the simulator:
+Download the source code of the release (the "Source code (zip)" link of its page), extract it and, in its folder, build and run the logic against the simulator:
 
 ```powershell
 cmake -S tests -B build/host

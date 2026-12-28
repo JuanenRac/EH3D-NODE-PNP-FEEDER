@@ -120,7 +120,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🏗️ Build & Release
 
-The version lives in `eh3d.project.json` and each version has its entry in [CHANGELOG.md](CHANGELOG.md). The panel firmware (see [docs/FIRMWARE.md](docs/FIRMWARE.md)) builds with ESP-IDF 5.5.5, also from a workflow started by hand; no binary is published. The software is GPL-3.0-or-later; the mechanical parts of the node are meant to be released under CC-BY-SA and its electronics under CERN-OHL-S (see [docs/HARDWARE.md](docs/HARDWARE.md)).
+The version lives in `eh3d.project.json` and each version has its entry in [CHANGELOG.md](CHANGELOG.md). The panel firmware (see [docs/FIRMWARE.md](docs/FIRMWARE.md)) builds with ESP-IDF 5.5.5, also from a workflow started by hand; the releases from 0.0.9 on hold the images of both boards, experimental: never tried on a board. The software is GPL-3.0-or-later; the mechanical parts of the node are meant to be released under CC-BY-SA and its electronics under CERN-OHL-S (see [docs/HARDWARE.md](docs/HARDWARE.md)).
 
 ## 📂 Repository Structure
 
