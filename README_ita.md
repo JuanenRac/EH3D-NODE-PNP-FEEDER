@@ -120,7 +120,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🏗️ Compilazione e rilascio
 
-La versione vive in `eh3d.project.json` e ogni versione ha la sua voce in [CHANGELOG.md](CHANGELOG.md). Il firmware del pannello (vedi [docs/FIRMWARE.md](docs/FIRMWARE.md)) si compila con ESP-IDF 5.5.5, anche con un workflow avviato a mano; non viene pubblicato alcun binario. Il software è GPL-3.0-or-later; le parti meccaniche del nodo saranno rilasciate con CC-BY-SA e la sua elettronica con CERN-OHL-S (vedi [docs/HARDWARE.md](docs/HARDWARE.md)).
+La versione vive in `eh3d.project.json` e ogni versione ha la sua voce in [CHANGELOG.md](CHANGELOG.md). Il firmware del pannello (vedi [docs/FIRMWARE.md](docs/FIRMWARE.md)) si compila con ESP-IDF 5.5.5, anche con un workflow avviato a mano; le release dalla 0.0.9 contengono le immagini di entrambe le schede, sperimentali: mai provate su una scheda. Il software è GPL-3.0-or-later; le parti meccaniche del nodo saranno rilasciate con CC-BY-SA e la sua elettronica con CERN-OHL-S (vedi [docs/HARDWARE.md](docs/HARDWARE.md)).
 
 ## 📂 Struttura del repository
 

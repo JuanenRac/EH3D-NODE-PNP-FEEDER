@@ -120,7 +120,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🏗️ Build und Veröffentlichung
 
-Die Version steht in `eh3d.project.json` und jede Version hat ihren Eintrag in [CHANGELOG.md](CHANGELOG.md). Die Panel-Firmware (siehe [docs/FIRMWARE.md](docs/FIRMWARE.md)) wird mit ESP-IDF 5.5.5 gebaut, auch durch einen von Hand gestarteten Workflow; es wird kein Binary veröffentlicht. Die Software ist GPL-3.0-or-later; die mechanischen Teile des Knotens sollen unter CC-BY-SA und seine Elektronik unter CERN-OHL-S veröffentlicht werden (siehe [docs/HARDWARE.md](docs/HARDWARE.md)).
+Die Version steht in `eh3d.project.json` und jede Version hat ihren Eintrag in [CHANGELOG.md](CHANGELOG.md). Die Panel-Firmware (siehe [docs/FIRMWARE.md](docs/FIRMWARE.md)) wird mit ESP-IDF 5.5.5 gebaut, auch durch einen von Hand gestarteten Workflow; die Releases ab 0.0.9 enthalten die Abbilder beider Platinen, experimentell: nie an einer Platine erprobt. Die Software ist GPL-3.0-or-later; die mechanischen Teile des Knotens sollen unter CC-BY-SA und seine Elektronik unter CERN-OHL-S veröffentlicht werden (siehe [docs/HARDWARE.md](docs/HARDWARE.md)).
 
 ## 📂 Struktur des Repositorys
 

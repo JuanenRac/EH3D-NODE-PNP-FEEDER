@@ -8,7 +8,7 @@ This firmware carries the administration panel and the network of the node. **It
 * **Wi-Fi set-up over USB** with Improv (ESP Web Tools): it takes a network only while the node has no user yet.
 * **Recovery:** with no user the node opens the access point `EH3D-SETUP-...` (password: the set-up code); without an address for 90 s it opens it again; holding BOOT for 8 s in the first 30 s after power-up erases settings and users.
 * **Signed firmware update** (administrators, System page): the image and its `.sig` of the EH3D release key (`ssh-keygen -Y sign -n eh3d-release`) are sent; the node installs it only when the signature covers it, it is the firmware of this node for this board and its version is newer. An image built for the other board profile is refused by the board mark it carries; an image with no mark (built before the mark was kept in the image) is refused too, and can only be put on a node by cable (see [WIRING_AND_FLASHING.md](WIRING_AND_FLASHING.md)). There is no setting that accepts an unsigned image. A new image that does not confirm itself is rolled back by the boot loader. The public key is in `core/release_sig.hpp`; the private key is not in any repository.
-* **Not there:** update from the releases on GitHub (no release publishes an image of this node), change of slot from the panel, and the words of `CONTRACT.md` (the machine routes).
+* **Not there:** update from the releases on GitHub (the node does not look for them; an image is uploaded by hand), change of slot from the panel, and the words of `CONTRACT.md` (the machine routes).
 
 ## Boards and build
 
@@ -18,11 +18,11 @@ ESP32-S3 with 16 MB of flash, profiles `s3-eth` (W5500, PoE) and `s3-wifi` (`sdk
 idf.py -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.board.s3-eth" build
 ```
 
-`firmware-build.yml` (started by hand) builds both profiles and fails when an image does not name its own board; it signs and publishes nothing.
+`firmware-build.yml` (started by hand) builds both profiles and fails when an image does not name its own board or carry the version of `eh3d.project.json`. It keeps one artifact with `eh3d-node-pnp-feeder-<version>-<board>-app.bin` and `-complete.bin`, `SHA256SUMS` and `build-manifest.json`, with a build-provenance attestation. It uses no signing key: the images come out unsigned and are signed outside GitHub before they are released. With `dry_run` off it also prepares a draft release of the unsigned files.
 
 ## Flashing and first use
 
-Flash the images of the artifact with `esptool` using the offsets of `flasher_args.json`, open the USB console, join the set-up access point, open `http://192.168.4.1/` and give the code of the console; or give the Wi-Fi network from a page with ESP Web Tools before there is a user.
+Write the `-complete.bin` image of your board at address `0x0` with `esptool` (see [WIRING_AND_FLASHING.md](WIRING_AND_FLASHING.md)), open the USB console, join the set-up access point, open `http://192.168.4.1/` and give the code of the console; or give the Wi-Fi network from a page with ESP Web Tools before there is a user.
 
 ## Files of the shared base
 

@@ -49,18 +49,25 @@ Fino a 32 alimentatori. Con `auto_address` un'altra linea va da un alimentatore 
 
 ## 5. Programmazione del firmware
 
-Non si pubblica alcun binario. Ogni release contiene il codice sorgente: scaricare `eh3d-node-pnp-feeder-<version>-source.zip` e `eh3d-node-pnp-feeder-<version>-source.zip.sha256` dall'ultima release di questo repository.
+Le release di questo repository dalla 0.0.9 contengono immagini del firmware. **Sono sperimentali: mai provate su una scheda.** Scaricare `eh3d-node-pnp-feeder-<version>-s3-eth-complete.bin` e `eh3d-node-pnp-feeder-<version>-s3-eth-complete.bin.sha256` dall'ultima release in una stessa cartella (`s3-wifi` per la scheda Wi-Fi).
 
 Verificare il download in PowerShell. I due valori devono essere uguali; altrimenti non usare il file.
 
 ```powershell
-(Get-FileHash .\eh3d-node-pnp-feeder-*-source.zip -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-pnp-feeder-*-source.zip.sha256
+(Get-FileHash .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin.sha256
+```
+
+Collegare la scheda con un cavo USB dati e scrivere l'immagine all'indirizzo `0x0` (`COM5` è un esempio). Questo **sovrascrive le impostazioni e gli utenti salvati**. Il file `-app.bin` serve solo per l'aggiornamento del firmware dal pannello, quando il nodo è in funzione.
+
+```powershell
+py -m pip install esptool
+py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 (Get-Item .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin).FullName
 ```
 
 ### Immagini senza marca della scheda e recupero via cavo
 
-L'aggiornamento dal pannello rifiuta ogni immagine che non indica la scheda (`wrong_firmware`). Nessuna versione ha pubblicato un'immagine di questo nodo; un'immagine compilata dal sorgente prima che la marca vi restasse non ce l'ha e viene rifiutata: compila il sorgente attuale. Un nodo con una compilazione precedente si aggiorna come sempre.
+L'aggiornamento dal pannello rifiuta ogni immagine che non indica la scheda (`wrong_firmware`). Le immagini delle release portano la marca; un'immagine compilata dal sorgente prima che la marca vi restasse non ce l'ha e viene rifiutata: usa l'immagine di una release o compila il sorgente attuale. Un nodo con una compilazione precedente si aggiorna come sempre.
 
 Per mettere via cavo qualsiasi immagine su un nodo (una vecchia, o per recuperare un nodo che non si può aggiornare via rete), collega il cavo USB ed esegui questo su quel sorgente (`s3-wifi` per la scheda Wi-Fi; `COM5` è un esempio). Il cavo non controlla la marca. Non provato su una scheda.
 
@@ -70,7 +77,7 @@ idf.py -p COM5 -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.board.s3-eth"
 
 ## 6. Primo avvio
 
-Estrarre l'archivio e, nella sua cartella, compilare ed eseguire la logica con il simulatore:
+Scaricare il codice sorgente della release (link «Source code (zip)» della sua pagina), estrarlo e, nella sua cartella, compilare ed eseguire la logica con il simulatore:
 
 ```powershell
 cmake -S tests -B build/host

@@ -49,18 +49,25 @@ Jusqu'à 32 distributeurs. Avec `auto_address`, une ligne de plus va d'un distri
 
 ## 5. Flashage
 
-Aucun binaire n'est publié. Chaque release contient le code source : téléchargez `eh3d-node-pnp-feeder-<version>-source.zip` et `eh3d-node-pnp-feeder-<version>-source.zip.sha256` depuis la dernière release de ce dépôt.
+Les releases de ce dépôt à partir de la 0.0.9 contiennent des images du firmware. **Elles sont expérimentales : jamais essayées sur une carte.** Téléchargez `eh3d-node-pnp-feeder-<version>-s3-eth-complete.bin` et `eh3d-node-pnp-feeder-<version>-s3-eth-complete.bin.sha256` depuis la dernière release dans un même dossier (`s3-wifi` pour la carte Wi-Fi).
 
 Vérifiez le téléchargement dans PowerShell. Les deux valeurs doivent être égales ; sinon, n'utilisez pas le fichier.
 
 ```powershell
-(Get-FileHash .\eh3d-node-pnp-feeder-*-source.zip -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-pnp-feeder-*-source.zip.sha256
+(Get-FileHash .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin.sha256
+```
+
+Branchez la carte avec un câble USB de données et écrivez l'image à l'adresse `0x0` (`COM5` est un exemple). Cela **écrase les réglages et les utilisateurs enregistrés**. Le fichier `-app.bin` ne sert qu'à la mise à jour du firmware depuis le panneau, une fois le nœud en marche.
+
+```powershell
+py -m pip install esptool
+py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 (Get-Item .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin).FullName
 ```
 
 ### Images sans marque de carte et récupération par câble
 
-La mise à jour depuis le panneau refuse toute image qui n'indique pas sa carte (`wrong_firmware`). Aucune version n'a publié d'image de ce nœud ; une image compilée à partir des sources avant que la marque y soit conservée n'en a pas et est refusée : compilez les sources actuelles. Un nœud avec une compilation plus ancienne se met à jour comme d'habitude.
+La mise à jour depuis le panneau refuse toute image qui n'indique pas sa carte (`wrong_firmware`). Les images des releases portent la marque ; une image compilée à partir des sources avant que la marque y soit conservée n'en a pas et est refusée : utilisez l'image d'une release ou compilez les sources actuelles. Un nœud avec une compilation plus ancienne se met à jour comme d'habitude.
 
 Pour mettre n'importe quelle image sur un nœud par câble (une ancienne, ou pour récupérer un nœud qui ne peut pas être mis à jour par le réseau), branchez le câble USB et lancez ceci sur ces sources (`s3-wifi` pour la carte Wi-Fi ; `COM5` est un exemple). Le câble ne vérifie pas la marque. Non essayé sur une carte.
 
@@ -70,7 +77,7 @@ idf.py -p COM5 -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.board.s3-eth"
 
 ## 6. Premier démarrage
 
-Décompressez l'archive et, dans son dossier, compilez et exécutez la logique contre le simulateur :
+Téléchargez le code source de la release (lien « Source code (zip) » de sa page), décompressez-le et, dans son dossier, compilez et exécutez la logique contre le simulateur :
 
 ```powershell
 cmake -S tests -B build/host

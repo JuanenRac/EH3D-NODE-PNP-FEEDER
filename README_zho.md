@@ -120,7 +120,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🏗️ 构建与发布
 
-版本记录在 `eh3d.project.json` 中，每个版本在 [CHANGELOG.md](CHANGELOG.md) 中都有条目。面板固件（见 [docs/FIRMWARE.md](docs/FIRMWARE.md)）用 ESP-IDF 5.5.5 编译，也可用手动启动的工作流编译；不发布任何二进制文件。软件采用 GPL-3.0-or-later；节点的机械部件计划采用 CC-BY-SA，电子部分采用 CERN-OHL-S（见 [docs/HARDWARE.md](docs/HARDWARE.md)）。
+版本记录在 `eh3d.project.json` 中，每个版本在 [CHANGELOG.md](CHANGELOG.md) 中都有条目。面板固件（见 [docs/FIRMWARE.md](docs/FIRMWARE.md)）用 ESP-IDF 5.5.5 编译，也可用手动启动的工作流编译；0.0.9 起的版本提供两种电路板的镜像，均为实验性质：从未在实际电路板上试过。软件采用 GPL-3.0-or-later；节点的机械部件计划采用 CC-BY-SA，电子部分采用 CERN-OHL-S（见 [docs/HARDWARE.md](docs/HARDWARE.md)）。
 
 ## 📂 仓库结构
 

@@ -120,7 +120,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🏗️ ビルドとリリース
 
-バージョンは `eh3d.project.json` にあり、各バージョンは [CHANGELOG.md](CHANGELOG.md) に項目があります。パネル用ファームウェア（[docs/FIRMWARE.md](docs/FIRMWARE.md) を参照）は ESP-IDF 5.5.5 でビルドし、手動で起動するワークフローも使えます。バイナリは公開していません。ソフトウェアは GPL-3.0-or-later、ノードの機構部品は CC-BY-SA、電子回路は CERN-OHL-S で公開する予定です（[docs/HARDWARE.md](docs/HARDWARE.md) を参照）。
+バージョンは `eh3d.project.json` にあり、各バージョンは [CHANGELOG.md](CHANGELOG.md) に項目があります。パネル用ファームウェア（[docs/FIRMWARE.md](docs/FIRMWARE.md) を参照）は ESP-IDF 5.5.5 でビルドし、手動で起動するワークフローも使えます。0.0.9 以降のリリースには両方の基板のイメージが入っています。実験版で、実機では一度も試していません。ソフトウェアは GPL-3.0-or-later、ノードの機構部品は CC-BY-SA、電子回路は CERN-OHL-S で公開する予定です（[docs/HARDWARE.md](docs/HARDWARE.md) を参照）。
 
 ## 📂 リポジトリの構成
 

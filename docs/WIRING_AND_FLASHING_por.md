@@ -49,18 +49,25 @@ Até 32 alimentadores. Com `auto_address` há mais uma linha de alimentador em a
 
 ## 5. Gravação do firmware
 
-Não se publica nenhum binário. Cada release contém o código-fonte: transfira `eh3d-node-pnp-feeder-<version>-source.zip` e `eh3d-node-pnp-feeder-<version>-source.zip.sha256` da última release deste repositório.
+As releases deste repositório a partir da 0.0.9 contêm imagens do firmware. **São experimentais: nunca experimentadas numa placa.** Transfira `eh3d-node-pnp-feeder-<version>-s3-eth-complete.bin` e `eh3d-node-pnp-feeder-<version>-s3-eth-complete.bin.sha256` da última release para a mesma pasta (`s3-wifi` para a placa Wi-Fi).
 
 Verifique a transferência no PowerShell. Os dois valores têm de ser iguais; caso contrário não use o ficheiro.
 
 ```powershell
-(Get-FileHash .\eh3d-node-pnp-feeder-*-source.zip -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-pnp-feeder-*-source.zip.sha256
+(Get-FileHash .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin.sha256
+```
+
+Ligue a placa com um cabo USB de dados e grave a imagem no endereço `0x0` (`COM5` é um exemplo). Isto **substitui as definições e os utilizadores guardados**. O ficheiro `-app.bin` serve apenas para a atualização do firmware a partir do painel, com o nó já a funcionar.
+
+```powershell
+py -m pip install esptool
+py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 (Get-Item .\eh3d-node-pnp-feeder-*-s3-eth-complete.bin).FullName
 ```
 
 ### Imagens sem marca de placa e recuperação por cabo
 
-A atualização a partir do painel recusa qualquer imagem que não indique a sua placa (`wrong_firmware`). Nenhuma versão publicou uma imagem deste nó; uma imagem compilada a partir do código antes de a marca ficar lá dentro não a tem e é recusada: compile o código atual. Um nó com uma compilação anterior atualiza-se como habitualmente.
+A atualização a partir do painel recusa qualquer imagem que não indique a sua placa (`wrong_firmware`). As imagens das releases têm a marca; uma imagem compilada a partir do código antes de a marca ficar lá dentro não a tem e é recusada: use a imagem de uma release ou compile o código atual. Um nó com uma compilação anterior atualiza-se como habitualmente.
 
 Para colocar qualquer imagem num nó por cabo (uma antiga, ou para recuperar um nó que não pode ser atualizado pela rede), ligue o cabo USB e execute isto sobre esse código (`s3-wifi` para a placa Wi-Fi; `COM5` é um exemplo). O cabo não verifica a marca. Não experimentado numa placa.
 
@@ -70,7 +77,7 @@ idf.py -p COM5 -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.board.s3-eth"
 
 ## 6. Primeiro arranque
 
-Extraia o arquivo e, na sua pasta, compile e execute a lógica contra o simulador:
+Transfira o código-fonte da release (ligação «Source code (zip)» da sua página), extraia-o e, na sua pasta, compile e execute a lógica contra o simulador:
 
 ```powershell
 cmake -S tests -B build/host
