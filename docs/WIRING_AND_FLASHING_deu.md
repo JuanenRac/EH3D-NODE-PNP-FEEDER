@@ -58,6 +58,16 @@ Den Download in PowerShell prüfen. Beide Werte müssen gleich sein, sonst die D
 Get-Content .\eh3d-node-pnp-feeder-*-source.zip.sha256
 ```
 
+### Abbilder ohne Platinenmarke und Wiederherstellung per Kabel
+
+Die Aktualisierung über das Panel weist jedes Abbild zurück, das seine Platine nicht nennt (`wrong_firmware`). Keine Version hat ein Abbild dieses Knotens veröffentlicht; ein aus dem Quellcode gebautes Abbild von früher, in dem die Marke fehlte, wird abgelehnt: Baue den aktuellen Quellcode. Ein Knoten mit älterem Stand wird wie gewohnt aktualisiert.
+
+Um per Kabel ein beliebiges Abbild aufzuspielen (ein altes, oder um einen Knoten wiederherzustellen, der sich nicht über das Netz aktualisieren lässt), schließe das USB-Kabel an und führe dies im betreffenden Quellcode aus (`s3-wifi` für die WLAN-Platine; `COM5` ist ein Beispiel). Das Kabel prüft die Marke nicht. Nicht an einer Platine erprobt.
+
+```powershell
+idf.py -p COM5 -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.board.s3-eth" flash
+```
+
 ## 6. Erster Start
 
 Das Archiv entpacken und in seinem Ordner die Logik gegen den Simulator bauen und ausführen:

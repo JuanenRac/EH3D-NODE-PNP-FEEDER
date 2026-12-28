@@ -58,6 +58,16 @@ Vérifiez le téléchargement dans PowerShell. Les deux valeurs doivent être é
 Get-Content .\eh3d-node-pnp-feeder-*-source.zip.sha256
 ```
 
+### Images sans marque de carte et récupération par câble
+
+La mise à jour depuis le panneau refuse toute image qui n'indique pas sa carte (`wrong_firmware`). Aucune version n'a publié d'image de ce nœud ; une image compilée à partir des sources avant que la marque y soit conservée n'en a pas et est refusée : compilez les sources actuelles. Un nœud avec une compilation plus ancienne se met à jour comme d'habitude.
+
+Pour mettre n'importe quelle image sur un nœud par câble (une ancienne, ou pour récupérer un nœud qui ne peut pas être mis à jour par le réseau), branchez le câble USB et lancez ceci sur ces sources (`s3-wifi` pour la carte Wi-Fi ; `COM5` est un exemple). Le câble ne vérifie pas la marque. Non essayé sur une carte.
+
+```powershell
+idf.py -p COM5 -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.board.s3-eth" flash
+```
+
 ## 6. Premier démarrage
 
 Décompressez l'archive et, dans son dossier, compilez et exécutez la logique contre le simulateur :

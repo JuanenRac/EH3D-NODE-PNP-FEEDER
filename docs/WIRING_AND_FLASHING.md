@@ -56,6 +56,16 @@ Check the download in PowerShell. The two values must be equal; if not, do not u
 Get-Content .\eh3d-node-pnp-feeder-*-source.zip.sha256
 ```
 
+### Images with no board mark, and recovery by cable
+
+The panel update refuses every image that does not name its board (`wrong_firmware`). No release has published an image of this node; an image built from source before the mark was kept in it carries none and is refused, so build the current source instead. A node that still runs an older build is updated as usual.
+
+To put any image on a node by cable (an older one, or to recover a node that cannot be updated over the network), connect the USB cable and run this on that source (`s3-wifi` for the Wi-Fi board; `COM5` is an example). The cable does not check the mark. Not tried on a board.
+
+```powershell
+idf.py -p COM5 -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.board.s3-eth" flash
+```
+
 ## 6. First start
 
 Extract the archive and, in its folder, build and run the logic against the simulator:
