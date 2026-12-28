@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.0.9] - Experimental first release, not tried on a board
+
 ### Security
 
 - **CHANGE OF BEHAVIOUR: the panel update refuses a firmware image that names no board (`wrong_firmware`; tested on a computer, not on a board):** `kRequireMark` is on. No release has published an image of this node; images built from source before the mark was kept in them are refused and can only be put on a node by cable (see the wiring and flashing guide). `main/node_guard.cpp` now keeps the mark in the image by itself (`start()` reads it through a volatile pointer, so the linker cannot drop it) and refuses to compile when the mark and the board of the build differ.
