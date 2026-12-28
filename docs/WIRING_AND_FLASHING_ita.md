@@ -58,6 +58,16 @@ Verificare il download in PowerShell. I due valori devono essere uguali; altrime
 Get-Content .\eh3d-node-pnp-feeder-*-source.zip.sha256
 ```
 
+### Immagini senza marca della scheda e recupero via cavo
+
+L'aggiornamento dal pannello rifiuta ogni immagine che non indica la scheda (`wrong_firmware`). Nessuna versione ha pubblicato un'immagine di questo nodo; un'immagine compilata dal sorgente prima che la marca vi restasse non ce l'ha e viene rifiutata: compila il sorgente attuale. Un nodo con una compilazione precedente si aggiorna come sempre.
+
+Per mettere via cavo qualsiasi immagine su un nodo (una vecchia, o per recuperare un nodo che non si può aggiornare via rete), collega il cavo USB ed esegui questo su quel sorgente (`s3-wifi` per la scheda Wi-Fi; `COM5` è un esempio). Il cavo non controlla la marca. Non provato su una scheda.
+
+```powershell
+idf.py -p COM5 -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.board.s3-eth" flash
+```
+
 ## 6. Primo avvio
 
 Estrarre l'archivio e, nella sua cartella, compilare ed eseguire la logica con il simulatore:

@@ -58,6 +58,16 @@ Compruebe la descarga en PowerShell. Los dos valores deben ser iguales; si no, n
 Get-Content .\eh3d-node-pnp-feeder-*-source.zip.sha256
 ```
 
+### Imágenes sin marca de placa y recuperación por cable
+
+La actualización desde el panel rechaza toda imagen que no diga su placa (`wrong_firmware`). Ninguna versión ha publicado una imagen de este nodo; una imagen compilada desde el código antes de que la marca quedara dentro no la lleva y se rechaza, así que compila el código actual. Un nodo con una compilación anterior se actualiza como siempre.
+
+Para poner cualquier imagen en un nodo por cable (una antigua, o recuperar un nodo que no se puede actualizar por la red), conecta el cable USB y ejecuta esto sobre ese código (`s3-wifi` para la placa Wi-Fi; `COM5` es un ejemplo). El cable no comprueba la marca. No probado en una placa.
+
+```powershell
+idf.py -p COM5 -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.board.s3-eth" flash
+```
+
 ## 6. Primer arranque
 
 Descomprima el archivo y, en su carpeta, compile y ejecute la lógica contra el simulador:

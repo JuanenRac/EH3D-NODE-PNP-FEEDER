@@ -58,6 +58,16 @@
 Get-Content .\eh3d-node-pnp-feeder-*-source.zip.sha256
 ```
 
+### 没有电路板标记的镜像，以及用数据线恢复
+
+面板更新会拒绝所有未标明电路板的镜像（`wrong_firmware`）。本节点的任何发布版本都没有提供过镜像；在标记能保留在镜像中之前从源码编译的镜像没有标记，会被拒绝，请编译当前源码。运行旧编译版本的节点可以照常更新。
+
+要用数据线把任意镜像写入节点（旧镜像，或恢复无法通过网络更新的节点），请连接 USB 线，并在该源码上运行以下命令（Wi-Fi 板用 `s3-wifi`；`COM5` 为示例）。数据线方式不检查标记。尚未在实际电路板上试过。
+
+```powershell
+idf.py -p COM5 -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.board.s3-eth" flash
+```
+
 ## 6. 首次启动
 
 解压后在其文件夹中编译，并对照模拟器运行逻辑：
