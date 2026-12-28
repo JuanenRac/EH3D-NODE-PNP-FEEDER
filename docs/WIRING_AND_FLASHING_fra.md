@@ -49,13 +49,13 @@ Jusqu'à 32 distributeurs. Avec `auto_address`, une ligne de plus va d'un distri
 
 ## 5. Flashage
 
-Aucun binaire n'est publié. La release 0.0.7 contient le code source : téléchargez `eh3d-node-pnp-feeder-0.0.7-source.zip` et `eh3d-node-pnp-feeder-0.0.7-source.zip.sha256` depuis la dernière release de ce dépôt.
+Aucun binaire n'est publié. Chaque release contient le code source : téléchargez `eh3d-node-pnp-feeder-<version>-source.zip` et `eh3d-node-pnp-feeder-<version>-source.zip.sha256` depuis la dernière release de ce dépôt.
 
 Vérifiez le téléchargement dans PowerShell. Les deux valeurs doivent être égales ; sinon, n'utilisez pas le fichier.
 
 ```powershell
-(Get-FileHash .\eh3d-node-pnp-feeder-0.0.7-source.zip -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-pnp-feeder-0.0.7-source.zip.sha256
+(Get-FileHash .\eh3d-node-pnp-feeder-*-source.zip -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-feeder-*-source.zip.sha256
 ```
 
 ## 6. Premier démarrage

@@ -49,13 +49,13 @@ Hasta 32 alimentadores. Con `auto_address` hay además una línea de alimentador
 
 ## 5. Grabación del firmware
 
-No se publica ningún binario. La release 0.0.7 contiene el código fuente: descargue `eh3d-node-pnp-feeder-0.0.7-source.zip` y `eh3d-node-pnp-feeder-0.0.7-source.zip.sha256` de la última release de este repositorio.
+No se publica ningún binario. Cada release contiene el código fuente: descargue `eh3d-node-pnp-feeder-<version>-source.zip` y `eh3d-node-pnp-feeder-<version>-source.zip.sha256` de la última release de este repositorio.
 
 Compruebe la descarga en PowerShell. Los dos valores deben ser iguales; si no, no use el archivo.
 
 ```powershell
-(Get-FileHash .\eh3d-node-pnp-feeder-0.0.7-source.zip -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-pnp-feeder-0.0.7-source.zip.sha256
+(Get-FileHash .\eh3d-node-pnp-feeder-*-source.zip -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-feeder-*-source.zip.sha256
 ```
 
 ## 6. Primer arranque

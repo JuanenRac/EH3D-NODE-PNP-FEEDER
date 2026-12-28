@@ -49,13 +49,13 @@
 
 ## 5. ファームウェアの書き込み
 
-バイナリーは公開していません。リリース 0.0.7 はソースコードです。このリポジトリの最新リリースから `eh3d-node-pnp-feeder-0.0.7-source.zip` と `eh3d-node-pnp-feeder-0.0.7-source.zip.sha256` をダウンロードします。
+バイナリーは公開していません。各リリースはソースコードです。このリポジトリの最新リリースから `eh3d-node-pnp-feeder-<version>-source.zip` と `eh3d-node-pnp-feeder-<version>-source.zip.sha256` をダウンロードします。
 
 PowerShell でダウンロードを確認します。2 つの値が一致しない場合、そのファイルは使わないでください。
 
 ```powershell
-(Get-FileHash .\eh3d-node-pnp-feeder-0.0.7-source.zip -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-pnp-feeder-0.0.7-source.zip.sha256
+(Get-FileHash .\eh3d-node-pnp-feeder-*-source.zip -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-feeder-*-source.zip.sha256
 ```
 
 ## 6. 初回起動

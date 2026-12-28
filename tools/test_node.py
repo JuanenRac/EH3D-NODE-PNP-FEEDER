@@ -24,6 +24,14 @@ def tests_of(stem: str) -> set[str]:
     return set(re.findall(r"(?m)^TEST\((\w+)\)", path.read_text(encoding="utf-8"))) if path.is_file() else set()
 
 
+class BoardMarkTests(unittest.TestCase):
+    def test_the_code_keeps_the_board_mark_in_the_image_and_the_build_looks_for_it(self) -> None:
+        main = (ROOT / "main" / "app_main.cpp").read_text(encoding="utf-8")
+        self.assertIn('ESP_LOGI(kTag, "%s", EH3D_BOARD_MARK_TEXT);', main)
+        workflow = (ROOT / ".github" / "workflows" / "firmware-build.yml").read_text(encoding="utf-8")
+        self.assertIn('test "$marks" = "EH3D-BOARD-MARK:$BOARD"', workflow)
+
+
 class RegisterTests(unittest.TestCase):
     def test_every_row_has_the_next_id_and_names_a_test_that_exists(self) -> None:
         rows = register()
