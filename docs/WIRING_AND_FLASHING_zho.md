@@ -49,13 +49,13 @@
 
 ## 5. 烧录固件
 
-不发布任何二进制文件。版本 0.0.7 为源代码：从本仓库最新版本下载 `eh3d-node-pnp-feeder-0.0.7-source.zip` 和 `eh3d-node-pnp-feeder-0.0.7-source.zip.sha256`。
+不发布任何二进制文件。每个版本提供源代码：从本仓库最新版本下载 `eh3d-node-pnp-feeder-<version>-source.zip` 和 `eh3d-node-pnp-feeder-<version>-source.zip.sha256`。
 
 在 PowerShell 中校验下载。两个值必须一致，否则不要使用该文件。
 
 ```powershell
-(Get-FileHash .\eh3d-node-pnp-feeder-0.0.7-source.zip -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-pnp-feeder-0.0.7-source.zip.sha256
+(Get-FileHash .\eh3d-node-pnp-feeder-*-source.zip -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-feeder-*-source.zip.sha256
 ```
 
 ## 6. 首次启动

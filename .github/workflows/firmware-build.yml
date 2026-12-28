@@ -40,6 +40,14 @@ jobs:
           defaults="sdkconfig.defaults;sdkconfig.board.$BOARD"
           idf.py -B "build/$BOARD" -D "SDKCONFIG=build/$BOARD/sdkconfig" -D "SDKCONFIG_DEFAULTS=$defaults" set-target esp32s3
           idf.py -B "build/$BOARD" -D "SDKCONFIG=build/$BOARD/sdkconfig" -D "SDKCONFIG_DEFAULTS=$defaults" build
+      - name: The image names its own board and no other
+        shell: bash
+        env:
+          BOARD: ${{ matrix.board }}
+        run: |
+          marks="$(grep -a -o 'EH3D-BOARD-MARK:[a-z0-9-][a-z0-9-]*' "build/$BOARD/eh3d-node-pnp-feeder.bin" | sort -u || echo none)"
+          echo "marks in the image: $marks"
+          test "$marks" = "EH3D-BOARD-MARK:$BOARD"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: firmware-${{ matrix.board }}

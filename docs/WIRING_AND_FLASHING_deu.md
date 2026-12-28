@@ -49,13 +49,13 @@ Bis zu 32 Zuführungen. Mit `auto_address` läuft eine weitere Leitung von Zufü
 
 ## 5. Flashen
 
-Es wird kein Binärimage veröffentlicht. Release 0.0.7 enthält den Quellcode: `eh3d-node-pnp-feeder-0.0.7-source.zip` und `eh3d-node-pnp-feeder-0.0.7-source.zip.sha256` aus dem neuesten Release dieses Repositorys laden.
+Es wird kein Binärimage veröffentlicht. Jedes Release enthält den Quellcode: `eh3d-node-pnp-feeder-<version>-source.zip` und `eh3d-node-pnp-feeder-<version>-source.zip.sha256` aus dem neuesten Release dieses Repositorys laden.
 
 Den Download in PowerShell prüfen. Beide Werte müssen gleich sein, sonst die Datei nicht verwenden.
 
 ```powershell
-(Get-FileHash .\eh3d-node-pnp-feeder-0.0.7-source.zip -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-pnp-feeder-0.0.7-source.zip.sha256
+(Get-FileHash .\eh3d-node-pnp-feeder-*-source.zip -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-pnp-feeder-*-source.zip.sha256
 ```
 
 ## 6. Erster Start

@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The image now carries the mark of its board:** the text `EH3D-BOARD-MARK:<board>` was declared but referenced by nothing, so the linker left it out and the panel update accepted the image of the other board profile (`s3-eth` on `s3-wifi` and the reverse) as one with no mark. The start-up log now says it, and `firmware-build.yml` fails when an image does not name its own board. Images built before this change carry no mark. Never run on a board.
+- **The flashing section of the wiring guide (eight languages) no longer names an old release:** the file names are given for whatever release is downloaded. A comment of `sdkconfig.defaults` that named another node was corrected.
+
 ### Added
 
 - **A web administration panel, the Wi-Fi set-up over USB (Improv) and a signed firmware update, in a new panel firmware for the ESP32-S3:** `main/`, `panel/` (eight languages) and the shared base of the suite, with users, sign-in (with limits on wrong passwords), network and access point settings, restart, factory reset and log, over HTTP or HTTPS and for private networks only. An uploaded image is installed only with the signature of the EH3D release key, for this node and board and with a newer version. The firmware configures no output of the machine and does not serve the words of the contract. It builds with ESP-IDF 5.5.5 and **has never run on a board**. See `docs/FIRMWARE.md`.

@@ -1,5 +1,4 @@
 # EH3D-NODE-PNP-FEEDER defaults of the panel firmware (ESP32-S3; the board profile adds its own lines). Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
-# EH3D-NODE-PNP-FEEDER defaults. Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 #
 # ESP32-S3 with 16 MB flash and 8 MB octal PSRAM. The console is the native USB Serial/JTAG, so the hardware UART
 # is free for the machine's control unit.
@@ -54,7 +53,7 @@ CONFIG_ESP_MAIN_TASK_STACK_SIZE=16384
 # Bluetooth is not part of this firmware: its stack would take internal memory the machine link and the panel need.
 CONFIG_BT_ENABLED=n
 
-# what only the node of the drill head needs
+# a 1 ms tick, and an image optimised for size
 CONFIG_FREERTOS_HZ=1000
 CONFIG_COMPILER_OPTIMIZATION_SIZE=y
 

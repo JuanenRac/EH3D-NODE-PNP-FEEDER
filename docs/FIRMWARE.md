@@ -7,7 +7,7 @@ This firmware carries the administration panel and the network of the node. **It
 * **Web panel** on port 80 (and HTTPS on 443 with a certificate the node makes for itself), in eight languages: first set-up with the code of the USB console, users (administrator and viewer), network (cable or Wi-Fi, fixed or DHCP address, own access point, search of networks), restart, factory reset and log. The panel answers private networks only, unless `admin_sources` says more.
 * **Wi-Fi set-up over USB** with Improv (ESP Web Tools): it takes a network only while the node has no user yet.
 * **Recovery:** with no user the node opens the access point `EH3D-SETUP-...` (password: the set-up code); without an address for 90 s it opens it again; holding BOOT for 8 s in the first 30 s after power-up erases settings and users.
-* **Signed firmware update** (administrators, System page): the image and its `.sig` of the EH3D release key (`ssh-keygen -Y sign -n eh3d-release`) are sent; the node installs it only when the signature covers it, it is the firmware of this node for this board and its version is newer. There is no setting that accepts an unsigned image. A new image that does not confirm itself is rolled back by the boot loader. The public key is in `core/release_sig.hpp`; the private key is not in any repository.
+* **Signed firmware update** (administrators, System page): the image and its `.sig` of the EH3D release key (`ssh-keygen -Y sign -n eh3d-release`) are sent; the node installs it only when the signature covers it, it is the firmware of this node for this board and its version is newer. An image built for the other board profile is refused by the board mark it carries; an image with no mark (built before the mark was kept in the image) is still accepted. There is no setting that accepts an unsigned image. A new image that does not confirm itself is rolled back by the boot loader. The public key is in `core/release_sig.hpp`; the private key is not in any repository.
 * **Not there:** update from the releases on GitHub (no release publishes an image of this node), change of slot from the panel, and the words of `CONTRACT.md` (the machine routes).
 
 ## Boards and build
@@ -18,7 +18,7 @@ ESP32-S3 with 16 MB of flash, profiles `s3-eth` (W5500, PoE) and `s3-wifi` (`sdk
 idf.py -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.board.s3-eth" build
 ```
 
-`firmware-build.yml` (started by hand) builds both profiles; it signs and publishes nothing.
+`firmware-build.yml` (started by hand) builds both profiles and fails when an image does not name its own board; it signs and publishes nothing.
 
 ## Flashing and first use
 
