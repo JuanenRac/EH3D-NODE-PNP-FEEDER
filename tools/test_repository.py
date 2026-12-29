@@ -33,6 +33,17 @@ class BaseTests(unittest.TestCase):
             text = (ROOT / name).read_text(encoding="utf-8")
             self.assertIn(f"`{version}`", text, name)
 
+    def test_the_readmes_count_the_tests_that_exist(self) -> None:
+        """The C++ cases of tests/ and the Python tests of tools/, as written in the source."""
+        cases = sum(len(re.findall(r"(?m)^TEST(?:_CASE)?\(", path.read_text(encoding="utf-8"))) for path in (ROOT / "tests").glob("*.cpp"))
+        python = sum(len(re.findall(r"(?m)^\s*(?:async )?def test_", path.read_text(encoding="utf-8"))) for path in (ROOT / "tools").glob("test_*.py"))
+        total = cases + python
+        for name in README_FILES:
+            text = (ROOT / name).read_text(encoding="utf-8")
+            self.assertIn(f"badge/Tests-{total}-", text, name)
+            self.assertIn(f"| {total} |", text, name)
+            self.assertGreaterEqual(len(re.findall(rf"(?<!\d){total}(?!\d)", text)), 5, name)
+
 
 if __name__ == "__main__":
     unittest.main()

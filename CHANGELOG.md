@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- The number of tests in the eight READMEs was one behind the code; a test of the repository now counts them and fails when a README is left behind.
+
 ## [0.0.9] - Experimental first release, not tried on a board
 
 ### Changed
