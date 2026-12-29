@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-184-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-186-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.9-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Verifica di onestà - cosa funziona oggi:** un nodo che funziona in simulazione: logica reale e provata, con un firmware del pannello che si compila ma non ha mai girato su una scheda, e senza hardware. Le regole del nodo girano su un computer contro un simulatore (184 test superati), ma nulla qui è stato scritto su una scheda o collegato a un motore, un sensore di nastro o un bus di alimentatori.
+**Verifica di onestà - cosa funziona oggi:** un nodo che funziona in simulazione: logica reale e provata, con un firmware del pannello che si compila ma non ha mai girato su una scheda, e senza hardware. Le regole del nodo girano su un computer contro un simulatore (186 test superati), ma nulla qui è stato scritto su una scheda o collegato a un motore, un sensore di nastro o un bus di alimentatori.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versione | `0.0.9` |
 | Maturità | Impalcatura |
-| Test | 184 |
+| Test | 186 |
 | Stack tecnologico | C++17 (host tests), Python 3.10+ |
 | Su hardware reale | Non ancora eseguito su hardware |
 
@@ -51,7 +51,7 @@ Ogni riga è una parte di questo repository e il semaforo dice a che punto è og
 
 | Area | Stato | Cosa significa qui |
 |---|---|---|
-| Logica e simulatore | 🟡 | Le regole del nodo girano contro un simulatore con seme fisso; 184 test superati su un computer. |
+| Logica e simulatore | 🟡 | Le regole del nodo girano contro un simulatore con seme fisso; 186 test superati su un computer. |
 | Contratto di rete | 🟡 | Le parole del nodo sono scritte in docs/CONTRACT.md e un test fallisce quando pagina e risposte differiscono; il plugin del server non usa ancora questo nodo. |
 | Firmware | 🟠 | Il firmware del pannello (pannello web, rete, configurazione Wi-Fi via USB e aggiornamento firmato) si compila per l'ESP32-S3 e non ha mai girato su una scheda; non aziona alcuna uscita della macchina. |
 | Hardware reale | 🔴 | Nulla è girato su un motore, un sensore di nastro o un bus di alimentatori. |
@@ -116,7 +116,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Test
 
-184 test: test C++ su computer con seme fisso (eseguono il simulatore e le parole della rete e confrontano la pagina del contratto con le risposte) e test Python del repository. La CI esegue i test C++ anche con AddressSanitizer e UBSan.
+186 test: test C++ su computer con seme fisso (eseguono il simulatore e le parole della rete e confrontano la pagina del contratto con le risposte) e test Python del repository. La CI esegue i test C++ anche con AddressSanitizer e UBSan.
 
 ## 🏗️ Compilazione e rilascio
 
