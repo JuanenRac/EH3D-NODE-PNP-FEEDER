@@ -188,8 +188,12 @@ TEST(the_bytes_for_the_driver_of_a_feeder_carry_their_check) {
 
 TEST(the_settings_of_the_panel_keep_the_machine_off_and_never_give_its_token_back) {
     namespace config = eh3d::config;
-    const config::Settings s = config::default_settings("a1b2c3");
+    config::Settings s = config::default_settings("a1b2c3");
     CHECK(!s.machine.enabled);
+    // a new node on Wi-Fi has no way in yet, and load() refuses any document until it has one
+    s.sta.enabled = true;
+    s.sta.ssid = "workshop";
+    s.sta.password = "sample-passphrase";
     config::Settings out;
     config::Problems problems;
     CHECK(!config::load("{\"machine\":{\"enabled\":true}}", s, out, problems));
