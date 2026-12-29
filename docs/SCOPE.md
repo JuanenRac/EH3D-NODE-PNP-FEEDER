@@ -1,6 +1,6 @@
 # EH3D-NODE-PNP-FEEDER: scope
 
-Status: **simulator**. EH3D-NODE-PNP-FEEDER is the logic of a node for the control of a chain of tape feeders of a pick-and-place machine: it advances the tape of each feeder by a pitch of 2, 4, 8, 12 or 16 mm, counts the parts, watches the pocket, the tension and the cover film, holds a fault when the tape jams, and stops by itself when it loses the node or the server. It is written in C++17 for the ESP32-S3 and is tried today only on a computer, against a simulator. Its panel firmware (`FIRMWARE.md`) builds for the ESP32-S3 and has never been flashed or connected to anything, and no firmware runs the machine part.
+Status: **simulator**. EH3D-NODE-PNP-FEEDER is the logic of a node for the control of a chain of tape feeders of a pick-and-place machine: it advances the tape of each feeder by a pitch of 2, 4, 8, 12 or 16 mm, counts the parts, watches the pocket, the tension and the cover film, holds a fault when the tape jams, and stops by itself when it loses the node or the server. It is written in C++17 for the ESP32-S3 and is tried today only on a computer, against a simulator. Its panel firmware (`FIRMWARE.md`) builds for the ESP32-S3 and has never been flashed or connected to anything. The firmware also carries the machine part, off by default: it has run only against a simulated board.
 
 ## Purpose
 
@@ -23,7 +23,7 @@ It is for the assembly of boards and of their components. It is not for taking u
 
 * No decision about the limits of a machine, its interlocks or its emergency stop (see below).
 * No handling of objects, no arms and no robots: this is the feeder of a machine that places components on boards.
-* No tape sensor, motor, transceiver, CAN controller or I2C master is driven yet: that is the machine part of the firmware, which is not written.
+* No tape sensor, motor, transceiver or CAN controller has been driven: the machine part of the firmware is off by default, has no pins until they are named and has run only against a simulated board. There is no I2C master and no servo driver in it.
 
 ## What it never decides
 

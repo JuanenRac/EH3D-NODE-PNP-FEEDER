@@ -6,7 +6,7 @@
 
 The logic of a node for the tape feeders of a pick-and-place machine: up to 32 feeders on a chain (RS-485, CAN or I2C). It advances the tape by its pitch, counts parts, watches pocket, tension and cover film, holds a fault on a jam and stops when it loses the server.
 
-Status: **the machine part runs in the simulator only. The firmware carries the panel, the network and the signed update; it has never run on a board, drives no output, and nothing has been connected to a motor, sensor or bus.**
+Status: **the machine part has run in the simulator only. The firmware carries the panel, the network, the signed update and the machine part, which is off until it is switched on; it has never run on a board and nothing has been connected to a motor, sensor or bus.**
 
 ## Wiring
 
@@ -146,7 +146,7 @@ Refusals of the requests:
 
 ## Limits
 
-- No firmware for the machine part; simulated tape, noise and bus.
+- The machine part of the firmware is off until switched on and has never run on a board (no I2C, no servo); tape, noise and bus of the tests are simulated.
 - Tape feeders only: no trays, tubes or loose parts.
 - One bus at a time; pick-position correction is not fed by any camera.
 - Plain HTTP: workshop network only.

@@ -1,9 +1,9 @@
-# EH3D-NODE-PNP-FEEDER - the panel firmware. The board profile (Kconfig, sdkconfig.board.<board>) builds the W5500 driver only for s3-eth; the REQUIRES cannot depend on it (ESP-IDF reads them before
+# EH3D-NODE-PNP-FEEDER - the firmware: the panel and the machine part (off until the settings switch it on). The board profile (Kconfig, sdkconfig.board.<board>) builds the W5500 driver only for s3-eth; the REQUIRES cannot depend on it (ESP-IDF reads them before
 # sdkconfig is loaded). Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
-set(EH3D_SOURCES "api_shared.cpp" "app_main.cpp" "clock_sync.cpp" "entropy.cpp" "improv_serial.cpp" "log_buffer.cpp" "network.cpp" "node_guard.cpp" "node_store.cpp" "psram_mem.cpp"
+set(EH3D_SOURCES "api_shared.cpp" "app_main.cpp" "clock_sync.cpp" "entropy.cpp" "improv_serial.cpp" "log_buffer.cpp" "machine_board.cpp" "network.cpp" "node_guard.cpp" "node_store.cpp" "psram_mem.cpp"
                  "task_health.cpp" "tls_cert.cpp" "web_server.cpp")
 set(EH3D_REQUIRES driver esp_driver_gpio esp_event esp_netif esp_timer esp_wifi esp_http_server esp_https_server esp-tls app_update espcoredump esp_partition esp_app_format mbedtls
-                  bootloader_support nvs_flash lwip esp_hw_support esp_system heap log freertos esp_eth esp_driver_spi spi_flash)
+                  bootloader_support nvs_flash lwip esp_hw_support esp_system heap log freertos esp_eth esp_driver_spi spi_flash esp_driver_uart esp_adc)
 if(CONFIG_EH3D_BOARD_S3_ETH)
   list(APPEND EH3D_SOURCES "board_ethernet.cpp")
 endif()

@@ -68,6 +68,8 @@ They need the token (a node with no token refuses them with `401`). A word that 
 * A request line without its HTTP version is a line cut short and answers `400`, and so does a field that is named and cannot be read (`slot=`, `count=`): it is never taken as left out.
 * `POST /api/discover` asks every slot again who is there.
 
+The machine part of the firmware (`FIRMWARE.md`), in the node role, answers these words on its own port (8080 by default) with its own token; it is off by default and has run only against a simulated board.
+
 The server's own routes and codes (for example `409 pnp_feeder_short`) are not changed by this node.
 
 ## The token and the guard on it

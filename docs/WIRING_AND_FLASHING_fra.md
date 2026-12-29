@@ -16,7 +16,7 @@ La logique du nœud des distributeurs de bande d'une machine de placement.
 
 ## 2. Carte et alimentation
 
-**Le firmware de ce nœud ne contient que le panneau, le réseau, la configuration Wi-Fi par USB et la mise à jour signée ([FIRMWARE.md](FIRMWARE.md)) : il ne pilote aucune sortie, ne lit aucun capteur et n'a jamais tourné sur une carte.** La carte est proposée (ESP32-S3-WROOM-1 N16R8, ou Waveshare ESP32-S3-ETH avec câble) ; les pilotes, moteurs, capteurs et l'alimentation ne sont pas choisis.
+**Le firmware de ce nœud contient le panneau, le réseau, la configuration Wi-Fi par USB, la mise à jour signée et la partie machine ([FIRMWARE.md](FIRMWARE.md)). La partie machine est éteinte tant qu'elle n'est pas activée, ne pilote que les broches nommées et n'a jamais tourné sur une carte.** La carte est proposée (ESP32-S3-WROOM-1 N16R8, ou Waveshare ESP32-S3-ETH avec câble) ; les pilotes, moteurs, capteurs et l'alimentation ne sont pas choisis.
 
 ## 3. Câblage : entrées et sorties
 
@@ -30,7 +30,7 @@ Ce qui suit est la forme préliminaire du matériel ([HARDWARE.md](HARDWARE.md))
 
 Jusqu'à 32 distributeurs. Avec `auto_address`, une ligne de plus va d'un distributeur au suivant ; sa broche et ses niveaux ne sont pas décidés.
 
-**Broches proposées, vérifiées sur aucune carte.** Elles sont libres dans les deux profils de carte si ni caméra ni carte SD ne sont utilisées. Le firmware n'en configure aucune.
+**Broches proposées, vérifiées sur aucune carte.** Elles sont libres dans les deux profils de carte si ni caméra ni carte SD ne sont utilisées. D'origine, le firmware n'en configure aucune : chacune est un réglage de la partie machine.
 
 | Signal | GPIO |
 |---|---|
@@ -44,7 +44,7 @@ Jusqu'à 32 distributeurs. Avec `auto_address`, une ligne de plus va d'un distri
 
 - **Bouton d'arrêt facultatif, désactivé par défaut.** `stop_input = nc` et `stop_pin = <GPIO>` (`off` et `-1` d'origine). Câblez un contact normalement fermé (NC) entre cette broche et GND ; la broche demande un pull-up (3,3 V). Boucle fermée : le nœud travaille. Bouton enfoncé, fil coupé ou connecteur débranché : le nœud s'arrête.
 - Au déclenchement, un arrêt part aussitôt vers tous les alimentateurs, le battement cesse (ils gardent alors leur état sûr), tout mouvement est refusé et l'arrêt reste verrouillé. Relâcher le bouton n'acquitte rien : laissez la boucle fermée pendant `stop_release_ms` (50) puis envoyez `POST /api/feeder/ack` avec le jeton.
-- Avec `stop_input = nc` et sans broche, le nœud reste arrêté. **Jamais essayé sur une carte, et le firmware ne lit encore aucune broche** ; seul le simulateur l'a exécuté. L'essai sur banc est F-18 de [HARDWARE.md](HARDWARE.md).
+- Avec `stop_input = nc` et sans broche, le nœud reste arrêté. **Jamais essayé sur une carte** ; le firmware ne lit la broche que la partie machine activée ; seul le simulateur l'a exécuté. L'essai sur banc est F-18 de [HARDWARE.md](HARDWARE.md).
 - Sur une machine réelle, l'arrêt d'urgence matériel doit couper moteurs, pompe et variateurs par lui-même.
 
 ## 5. Flashage

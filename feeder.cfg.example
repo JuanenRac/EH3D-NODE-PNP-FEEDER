@@ -2,6 +2,38 @@
 # The settings of the node, one `key = value` per line, `#` for a comment. The values below are the defaults: a file with only the lines you change is enough.
 # A value out of its range, or a key nobody knows, is reported and the default stays; a settings pair that disagrees goes back to the defaults.
 
+# --- the machine part of the firmware (off until it is switched on in the panel; its settings are this file's lines plus the ones below; see docs/FIRMWARE.md) ---
+# Every pin is -1 (none) by default and nothing is driven without one.
+# role = node                   # node (the head of the chain) or feeder
+# pin_rs485_tx = -1
+# pin_rs485_rx = -1
+# pin_rs485_de = -1
+# pin_can_tx = -1
+# pin_can_rx = -1
+# feeder_address = 0            # feeder: 1 to 32
+# pin_chain_in = -1
+# pin_chain_out = -1
+# pin_step = -1
+# pin_dir = -1
+# dir_invert = 0
+# pin_motor_enable = -1
+# motor_enable_active_low = 1
+# pin_motor_diag = -1
+# pin_uart_tx = -1
+# motor_uart_addr = -1          # 0 to 3
+# motor_uart_baud = 115200      # 9600 to 500000
+# motor_current_pct = 30        # 1 to 80
+# motor_microsteps = 16
+# motor_stall_threshold = 0
+# pin_tension = -1              # GPIO 1 to 10
+# pin_tape = -1
+# pin_pocket = -1
+# pin_film = -1
+# tape_active_low = 0
+# pocket_active_low = 0
+# film_active_low = 0
+# pin_led = -1
+
 # --- the link ---
 name = pnp-feeder             # lower case letters, digits and hyphens, up to 32
 port = 80                     # 1 to 65535
