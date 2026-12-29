@@ -10,6 +10,7 @@
 #include "../core/improv.hpp"
 #include "../core/netplan.hpp"
 #include "../core/node_config.hpp"
+#include "../core/own_network.hpp"
 #include "../core/web_policy.hpp"
 #include "check.hpp"
 
@@ -71,6 +72,32 @@ TEST(a_node_with_no_user_opens_the_set_up_access_point_with_the_code_of_the_cons
     CHECK(plan.ap.ssid == "EH3D-SETUP-A1B2C3");
     CHECK(plan.ap.password == "ABCD2345");
     CHECK(!plan.station);
+}
+
+TEST(the_own_network_of_a_node_is_never_keyed_with_the_set_up_code) {
+    std::uint8_t random[eh3d::ownnet::kMadeKey];
+    for (std::size_t i = 0; i < sizeof random; ++i) random[i] = static_cast<std::uint8_t>(i * 7);
+    std::string key;
+    CHECK(eh3d::ownnet::choose_key("", "ABCD2345", random, key));
+    CHECK(key.size() == eh3d::ownnet::kMadeKey);
+    CHECK(eh3d::ownnet::choose_key("sample-passphrase", "ABCD2345", random, key));
+    CHECK(key == "sample-passphrase");
+    CHECK(!eh3d::ownnet::choose_key("ABCD2345", "ABCD2345", random, key));
+    CHECK(!eh3d::ownnet::choose_key("elevenchars", "ABCD2345", random, key));
+    CHECK(!eh3d::ownnet::choose_key("abcdefgh2345", "ABCDEFGH2345", random, key));
+    CHECK(!eh3d::ownnet::choose_key(std::string(64, 'a'), "ABCD2345", random, key));
+    CHECK(key == "sample-passphrase");
+}
+
+TEST(the_rescue_network_takes_the_key_of_the_own_network_when_there_is_one) {
+    config::Settings s = config::default_settings("a1b2c3");
+    s.ap.password.clear();
+    eh3d::netplan::Plan rescue = eh3d::netplan::plan_network(s, true, "ABCD2345", "a1b2c3", 7);
+    eh3d::ownnet::use_own_key(rescue, s);
+    CHECK(rescue.ap.password == "ABCD2345");
+    s.ap.password = "sample-passphrase";
+    eh3d::ownnet::use_own_key(rescue, s);
+    CHECK(rescue.ap.password == "sample-passphrase");
 }
 
 TEST(a_packet_from_the_usb_cable_gives_the_network_only_when_it_is_whole_and_right) {

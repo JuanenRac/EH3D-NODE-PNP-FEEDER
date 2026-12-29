@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Security
+
+- **The node's own network is no longer keyed with the set-up code:** the first set-up takes a password of 12 characters or more for it (`ap_password`, optional), and without one the node makes a random one of 16 and shows it once, in the panel and on the USB console; the rescue network uses that password too. A node already set up keeps its password: change it in the panel if it is still the set-up code. Never run on a board.
+
 ### Added
 
 - **The machine part of the firmware, off by default and never run on a board:** `main/machine_board.cpp` runs the logic of `core/` over pins named in the settings (panel, System page, eight languages), as the node at the head of the chain (RS-485 or CAN, its words on port 8080 with their own token, stop button) or as one feeder (step and direction motor with its driver set over a UART, tension, tape, pocket and film sensors, stall line, identify LED, automatic addressing). Every output starts off, a settings text with any problem drives nothing, and a feeder is not started with a sensor or motor pin missing. I2C and the servo are not in it. It has run only against the simulated board (`core/feeder_twin.hpp`, thirteen new tests). The guides say so in the eight languages, and the scope, contract, requirements and architecture pages no longer say that it is not written.

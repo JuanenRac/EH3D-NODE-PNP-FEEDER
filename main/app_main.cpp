@@ -21,6 +21,7 @@ extern "C" {
 }
 #include "clock_sync.hpp"
 #include "core/netplan.hpp"
+#include "core/own_network.hpp"
 #include "improv_serial.hpp"
 #include "log_buffer.hpp"
 #include "machine_board.hpp"
@@ -113,8 +114,10 @@ extern "C" void app_main() {
   const eh3d::netplan::Plan plan = eh3d::netplan::plan_network(settings, setup, eh3d::store::setup_code(), eh3d::store::mac_tail(), eh3d::store::mac_sum());
   const bool network_ok = eh3d::network::start(settings, plan);
   if (network_ok && !plan.ap.enabled) {
-    // Without an address after 90 s (no cable, no Wi-Fi it can join) the node would be unreachable: it opens the set-up access point again.
-    eh3d::network::arm_rescue(eh3d::netplan::plan_network(settings, true, eh3d::store::setup_code(), eh3d::store::mac_tail(), eh3d::store::mac_sum()), 90);
+    // Without an address after 90 s (no cable, no Wi-Fi it can join) the node would be unreachable: it opens the set-up access point again, keyed like the node's own network when it has a key.
+    eh3d::netplan::Plan rescue = eh3d::netplan::plan_network(settings, true, eh3d::store::setup_code(), eh3d::store::mac_tail(), eh3d::store::mac_sum());
+    eh3d::ownnet::use_own_key(rescue, settings);
+    eh3d::network::arm_rescue(rescue, 90);
   }
   if (!network_ok) ESP_LOGE(kTag, "the network could not be started: the node stays local");
   else eh3d::nodeguard::subsystem_up(eh3d::nodeguard::kSubNetwork);
