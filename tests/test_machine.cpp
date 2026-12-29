@@ -176,7 +176,7 @@ TEST(a_feeder_on_can_answers_on_its_own_identifier) {
     r.board.can_arriving = can_fragment(can_id_to(r.setup.feeder, 3), encode(f));
     r.run(1);
     CHECK(!r.board.can_sent.empty());
-    CHECK((static_cast<int>(r.board.can_sent[0].id), static_cast<int>(can_id_from(r.setup.feeder) == (3))));
+    CHECK(r.board.can_sent[0].id == can_id_from(r.setup.feeder, 3));
 }
 
 TEST(the_bytes_for_the_driver_of_a_feeder_carry_their_check) {
