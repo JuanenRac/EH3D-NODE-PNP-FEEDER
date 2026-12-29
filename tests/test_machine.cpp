@@ -205,7 +205,7 @@ TEST(the_settings_of_the_panel_keep_the_machine_off_and_never_give_its_token_bac
     CHECK(config::to_json(out, false).find("\"token_set\":true") != std::string::npos);
     config::Settings again;
     CHECK(config::load(config::to_json(out, true), s, again, problems));
-    CHECK(again.machine.config == "pin_rs485_tx = 4\\npin_rs485_rx = 5\\npin_rs485_de = 6" && again.machine.token == "a-test-token");
+    CHECK(again.machine.config == "pin_rs485_tx = 4\npin_rs485_rx = 5\npin_rs485_de = 6" &&again.machine.token == "a-test-token");
 }
 
 int main() { return check::run_all("machine"); }
