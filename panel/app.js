@@ -200,6 +200,7 @@ async function systemPage() {
   const cards = [card(t('log'), pre)];
   if (admin) {
     const confirmText = input('text', '', { placeholder: 'RESET', autocomplete: 'off' });
+    cards.push(await machineCard());
     cards.push(updateCard());
     cards.push(card(t('maintenance'),
       button(t('set_clock'), run(status, async () => { await api('POST', 'time', { epoch: Math.floor(Date.now() / 1000) }); })),
@@ -209,6 +210,24 @@ async function systemPage() {
       status));
   }
   return [el('div', { class: 'grid wide' }, cards)];
+}
+
+// The machine part: off until an administrator switches it on; its settings are the lines of the settings file plus the pins.
+async function machineCard() {
+  const data = await api('GET', 'config');
+  const m = data.config.machine || { enabled: false, config: '', token_set: false };
+  const [onLabel, on] = check(t('machine_enabled'), m.enabled);
+  const token = input('password', '', { placeholder: m.token_set ? t('unchanged') : '', autocomplete: 'off' });
+  const config = el('textarea', { rows: '12', spellcheck: 'false' });
+  config.value = m.config;
+  const status = el('p', { class: 'hint' });
+  const save = run(status, async () => {
+    const machine = { enabled: on.checked, config: config.value };
+    if (token.value) machine.token = token.value;
+    const answer = await api('PUT', 'config', { machine });
+    return answer.restart_required ? t('saved_restart') : t('saved');
+  });
+  return card(t('machine_title'), el('p', { class: 'muted' }, t('machine_help')), onLabel, field(t('machine_token'), token), field(t('machine_config'), config), button(t('save'), save, 'primary'), status);
 }
 
 // The firmware update: the signature of the release is sent first, then the image itself.

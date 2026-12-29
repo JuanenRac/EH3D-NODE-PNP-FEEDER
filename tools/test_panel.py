@@ -52,9 +52,11 @@ class Panel(unittest.TestCase):
         for source in sorted((ROOT / "main").glob("*.cpp")):
             self.assertIn('"' + source.name + '"', build)
 
-    def test_the_firmware_configures_no_output_for_the_machine(self):
+    def test_only_the_machine_part_configures_outputs_and_it_is_off_at_the_start(self):
+        self.assertIn("bool enabled = false;", read("core/node_config.hpp"))
+        self.assertIn("if (!settings.machine.enabled)", read("main/machine_board.cpp"))
         for source in sorted((ROOT / "main").glob("*.cpp")):
-            if source.name != "board_ethernet.cpp":
+            if source.name not in ("board_ethernet.cpp", "machine_board.cpp"):
                 self.assertIsNone(re.search(r"gpio_set_level|GPIO_MODE_OUTPUT|ledc_|mcpwm_|rmt_new", source.read_text(encoding="utf-8")), source.name)
 
     def test_the_proposed_pins_are_the_same_in_the_eight_guides_and_free_on_both_boards(self):

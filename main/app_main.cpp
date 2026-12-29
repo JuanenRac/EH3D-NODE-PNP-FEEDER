@@ -5,7 +5,7 @@
 // =============================================================================
 /*
  * The panel firmware of this node: the settings in flash, the network (Ethernet or Wi-Fi, with the set-up access point), the Improv Wi-Fi set-up over the USB cable and the web panel with its
- * users. It does NOT drive any pump, valve, motor or sensor and does not run the machine rules of core/: those come with the first board. Nothing here has run on a board.
+ * users, and the machine part (main/machine_board.cpp), which is off until it is switched on in the settings. Nothing here has run on a board.
  */
 #include <cstdint>
 extern "C" {
@@ -23,6 +23,7 @@ extern "C" {
 #include "core/netplan.hpp"
 #include "improv_serial.hpp"
 #include "log_buffer.hpp"
+#include "machine_board.hpp"
 #include "network.hpp"
 #include "node_guard.hpp"
 #include "node_store.hpp"
@@ -104,7 +105,6 @@ extern "C" void app_main() {
   const eh3d::config::Settings settings = eh3d::store::settings();
   const bool setup = eh3d::store::users_empty();
   ESP_LOGI(kTag, "EH3D-NODE-PNP-FEEDER %s, firmware %s, MAC tail %s%s", settings.node_id.c_str(), esp_app_get_description()->version, eh3d::store::mac_tail().c_str(), setup ? ", NOT SET UP YET" : "");
-  ESP_LOGW(kTag, "this firmware carries the panel and the network only: it drives no pump, valve, motor or sensor");
   if (eh3d::store::settings_are_stored()) {
     const eh3d::config::Problems problems = eh3d::config::validate(settings);
     for (const eh3d::config::Problem& problem : problems) ESP_LOGE(kTag, "settings problem: %s (%s)", problem.path.c_str(), problem.code.c_str());
@@ -122,6 +122,7 @@ extern "C" void app_main() {
   eh3d::improv_serial::start();   // Improv Wi-Fi over the USB cable (ESP Web Tools)
   const bool panel_ok = network_ok && eh3d::web::start(settings);
   if (panel_ok) eh3d::nodeguard::subsystem_up(eh3d::nodeguard::kSubPanel);
+  eh3d::machine::start(settings);   // touches no pin unless the settings switch the machine part on
 
   // A periodic, unconditional restart the panel can turn on (0: never).
   if (settings.auto_restart_hours > 0) eh3d::web::restart_after(static_cast<unsigned>(settings.auto_restart_hours) * 3600u * 1000u);

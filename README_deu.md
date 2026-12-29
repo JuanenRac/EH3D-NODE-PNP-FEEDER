@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-186-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-199-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.9-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Ehrlichkeitscheck - was heute tatsächlich läuft:** ein Knoten, der in der Simulation funktioniert: echte, getestete Logik, mit einer Panel-Firmware, die gebaut wird, aber noch nie auf einer Platine lief, und ohne Hardware. Die Regeln des Knotens laufen auf einem Rechner gegen einen Simulator (186 Tests bestehen), aber nichts davon wurde geflasht oder mit einem Motor, einem Gurtsensor oder einem Zuführerbus verbunden.
+**Ehrlichkeitscheck - was heute tatsächlich läuft:** ein Knoten, der in der Simulation funktioniert: echte, getestete Logik, mit einer Panel-Firmware, die gebaut wird, aber noch nie auf einer Platine lief, und ohne Hardware. Die Regeln des Knotens laufen auf einem Rechner gegen einen Simulator (199 Tests bestehen), aber nichts davon wurde geflasht oder mit einem Motor, einem Gurtsensor oder einem Zuführerbus verbunden.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.0.9` |
 | Reifegrad | Gerüst |
-| Tests | 186 |
+| Tests | 199 |
 | Technologie-Stack | C++17 (host tests), Python 3.10+ |
 | Auf echter Hardware | Noch nicht auf Hardware ausgeführt |
 
@@ -51,9 +51,9 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 
 | Bereich | Stand | Was das hier bedeutet |
 |---|---|---|
-| Logik und Simulator | 🟡 | Die Regeln des Knotens laufen gegen einen Simulator mit festem Seed; 186 Tests bestehen auf einem Rechner. |
+| Logik und Simulator | 🟡 | Die Regeln des Knotens laufen gegen einen Simulator mit festem Seed; 199 Tests bestehen auf einem Rechner. |
 | Netzwerkvertrag | 🟡 | Die Worte des Knotens stehen in docs/CONTRACT.md und ein Test schlägt fehl, wenn Seite und Antworten abweichen; das Plugin des Servers nutzt diesen Knoten noch nicht. |
-| Firmware | 🟠 | Die Panel-Firmware (Web-Panel, Netzwerk, WLAN-Einrichtung über USB und signierte Aktualisierung) wird für den ESP32-S3 gebaut und lief nie auf einer Platine; sie schaltet keinen Ausgang der Maschine. |
+| Firmware | 🟠 | Die Firmware (Web-Panel, Netzwerk, WLAN-Einrichtung über USB, signierte Aktualisierung und der Maschinenteil, der bis zum Einschalten aus ist) wird für den ESP32-S3 gebaut und lief nie auf einer Platine. |
 | Echte Hardware | 🔴 | Auf einem Motor, einem Gurtsensor oder einem Zuführerbus ist noch nichts gelaufen. |
 
 ## 🎯 Überblick
@@ -116,7 +116,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Tests
 
-186 Tests: C++-Tests auf dem Rechner mit festem Seed (sie lassen den Simulator und die Netzwerkworte laufen und vergleichen die Vertragsseite mit den Antworten) und Python-Tests des Repositorys. Die CI führt die C++-Tests auch mit AddressSanitizer und UBSan aus.
+199 Tests: C++-Tests auf dem Rechner mit festem Seed (sie lassen den Simulator und die Netzwerkworte laufen und vergleichen die Vertragsseite mit den Antworten) und Python-Tests des Repositorys. Die CI führt die C++-Tests auch mit AddressSanitizer und UBSan aus.
 
 ## 🏗️ Build und Veröffentlichung
 
@@ -137,6 +137,7 @@ EH3D-NODE-PNP-FEEDER/
 │   ├── feeder_config.hpp cfg_text.hpp                                                                                                       die Einstellungsdatei und ihre sicheren Standardwerte
 │   ├── feeder_frame.hpp                                                                                                                     der Rahmen des Kettenbusses mit seiner Prüfung
 │   ├── feeder_unit.hpp                                                                                                                      was ein Zuführer mit dem Gurt tut
+│   ├── feeder_machine.hpp motor_uart.hpp feeder_twin.hpp                                                                                    die Logik über die Pins
 │   ├── feeder_chain.hpp                                                                                                                     die Knotenseite der Kette: Wiederholungen, Erkennung, Vorschub
 │   ├── feeder_transport.hpp                                                                                                                 der Rahmen auf RS-485, CAN und I2C: Adressen, Teile, Fehler, Grenzen
 │   ├── feeder_node.hpp version.hpp                                                                                                          die Worte des Knotens im Netzwerk
@@ -144,7 +145,8 @@ EH3D-NODE-PNP-FEEDER/
 │   └── json.hpp auth.hpp semver.hpp backoff.hpp task_health.hpp stored_load.hpp memory_budget.hpp net_text.hpp node_id.hpp civil_time.hpp   einfache Helfer, die alle Knoten teilen und ein Werkzeug gleich hält
 ├── main/
 │   ├── app_main.cpp web_server.cpp                                                                                                          die Panel-Firmware und ihr Webserver
-│   └── network.cpp improv_serial.cpp                                                                                                        Netzwerk und WLAN-Einrichtung über USB
+│   ├── network.cpp improv_serial.cpp                                                                                                        Netzwerk und WLAN-Einrichtung über USB
+│   └── machine_board.cpp                                                                                                                    der Maschinenteil auf der Platine, ab Werk aus
 ├── panel/
 │   └── index.html app.js text.js style.css                                                                                                  die Seite des Panels in acht Sprachen
 ├── tests/
@@ -152,7 +154,8 @@ EH3D-NODE-PNP-FEEDER/
 │   ├── test_frame.cpp                                                                                                                       Rahmen, Prüfung und Rauschen; die Einstellungsdatei
 │   ├── test_unit.cpp                                                                                                                        der Zuführer an einem simulierten Gurt: Staus, Zug, Folie, Taschen, Busfehler
 │   ├── test_bus.cpp                                                                                                                         die drei Busse: Einstellungen, Grenzen, CAN-Teile, I2C-Adressen, Fehler
-│   └── test_node.cpp                                                                                                                        die Netzwerkworte, das Token, der sichere Zustand und die Vertragsseite
+│   ├── test_node.cpp                                                                                                                        die Netzwerkworte, das Token, der sichere Zustand und die Vertragsseite
+│   └── test_machine.cpp                                                                                                                     der Maschinenteil auf einer simulierten Platine
 ├── docs/
 │   ├── CONTRACT.md                                                                                                                          was der Knoten im Netzwerk (und in der Kette) sagt
 │   ├── REQUIREMENTS.md                                                                                                                      jede Anforderung und der Test, der sie zeigt
@@ -183,11 +186,11 @@ EH3D-NODE-PNP-FEEDER/
 
 **Bekannte Grenzen heute**
 
-* Der Maschinenteil hat keine Firmware: Ausgänge, Sensoren und Busse laufen nur mit simulierten Pins. Die Panel-Firmware schaltet keinen Pin der Maschine und lief nie auf einer Platine; die Pins der Verdrahtungsanleitung sind ein Vorschlag. Die Adresse eines Zuführers ist sein Platz, außer `auto_address` ist an: dann gibt die Kette 1, 2, 3 in ihrer Reihenfolge (auf einer simulierten Leitung; es gibt keine Verdrahtung).
+* Der Maschinenteil der Firmware (`main/machine_board.cpp`) ist aus, bis er eingeschaltet wird und Pins benannt sind, und lief nur gegen simulierte Pins: kein Pin, Treiber, Motor, Sensor oder Bus wurde auf einer Platine erprobt; I2C und Servo fehlen; die Pins der Verdrahtungsanleitung sind ein Vorschlag. Die Adresse eines Zuführers ist sein Platz, außer `auto_address` ist an: dann gibt die Kette 1, 2, 3 in ihrer Reihenfolge (auf einer simulierten Leitung; es gibt keine Verdrahtung).
 
 **Als Nächstes**
 
-* Die ESP-IDF-Firmware auf der gemeinsamen Basis, die Treiber für Motor und Gurtsensoren, danach ein erster Test eines Zuführers auf dem Prüfstand.
+* Ein erster Prüfstandstest des Maschinenteils mit dem Knoten und einem Zuführer, danach I2C und Servo.
 
 ## 🌍 Sprachen
 

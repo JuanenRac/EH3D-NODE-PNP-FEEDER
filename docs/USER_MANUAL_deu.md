@@ -6,7 +6,7 @@
 
 Die Logik eines Knotens für die Gurtzuführer einer Bestückungsmaschine: bis zu 32 Zuführer an einer Kette (RS-485, CAN oder I2C). Er transportiert den Gurt um seinen Schritt, zählt Teile, überwacht Tasche, Spannung und Deckfolie, hält bei Stau einen Fehler und stoppt ohne Server.
 
-Stand: **der Maschinenteil läuft nur im Simulator. Die Firmware enthält Panel, Netzwerk und signierte Aktualisierung; sie lief nie auf einer Platine, schaltet keinen Ausgang, und nichts war an Motor, Sensor oder Bus angeschlossen.**
+Stand: **der Maschinenteil lief nur im Simulator. Die Firmware enthält Panel, Netzwerk, signierte Aktualisierung und den Maschinenteil, der bis zum Einschalten aus ist; sie lief nie auf einer Platine, und nichts war an Motor, Sensor oder Bus angeschlossen.**
 
 ## Verdrahtung
 
@@ -146,7 +146,7 @@ Ablehnungen der Anfragen:
 
 ## Grenzen
 
-- Keine Firmware für den Maschinenteil; Gurt, Rauschen und Bus simuliert.
+- Der Maschinenteil der Firmware ist bis zum Einschalten aus und lief nie auf einer Platine (ohne I2C und Servo); Gurt, Rauschen und Bus der Tests sind simuliert.
 - Nur Gurtzuführer: keine Trays, Stangen oder lose Teile.
 - Ein Bus zugleich; die Korrektur der Aufnahmeposition wird von keiner Kamera gespeist.
 - Unverschlüsseltes HTTP: nur Werkstattnetz.

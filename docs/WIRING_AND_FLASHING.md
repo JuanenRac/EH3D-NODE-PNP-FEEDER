@@ -14,7 +14,7 @@ The logic of the node for the tape feeders of a pick and place machine.
 
 ## 2. Board and power
 
-**The firmware of this node carries the panel, the network, the Wi-Fi set-up over USB and the signed update only ([FIRMWARE.md](FIRMWARE.md)): it drives no output, reads no sensor and has never run on a board.** The board is proposed (ESP32-S3-WROOM-1 N16R8, or Waveshare ESP32-S3-ETH with cable); drivers, motors, sensors and power supply are not chosen.
+**The firmware of this node carries the panel, the network, the Wi-Fi set-up over USB, the signed update and the machine part ([FIRMWARE.md](FIRMWARE.md)). The machine part is off until it is switched on, drives only the pins that are named, and has never run on a board.** The board is proposed (ESP32-S3-WROOM-1 N16R8, or Waveshare ESP32-S3-ETH with cable); drivers, motors, sensors and power supply are not chosen.
 
 ## 3. Wiring: inputs and outputs
 
@@ -28,7 +28,7 @@ What follows is the preliminary shape of the hardware ([HARDWARE.md](HARDWARE.md
 
 Up to 32 feeders. With `auto_address` one more line goes from feeder to feeder; its pin and levels are not decided.
 
-**Proposed pins, not verified on any board.** They are free on both board profiles when no camera or SD card is used. The firmware configures none of them.
+**Proposed pins, not verified on any board.** They are free on both board profiles when no camera or SD card is used. The firmware configures none of them by default: each is a setting of the machine part.
 
 | Signal | GPIO |
 |---|---|
@@ -42,7 +42,7 @@ Up to 32 feeders. With `auto_address` one more line goes from feeder to feeder; 
 
 - **Optional stop button, off by default.** `stop_input = nc` and `stop_pin = <GPIO>` (`off` and `-1` out of the box). Wire a normally closed (NC) contact between that pin and GND; the pin needs a pull-up (3.3 V). Closed loop: the node works. Button pressed, broken wire or unplugged connector: the node stops.
 - A trip sends a stop to every feeder at once, stops the heartbeat (the feeders then hold their safe state), refuses every move and is latched. Releasing the button clears nothing: close the loop for `stop_release_ms` (50) and send `POST /api/feeder/ack` with the token.
-- With `stop_input = nc` and no pin, the node stays stopped. **Never tried on a board, and the firmware reads no pin yet**; only the simulator has run it. The bench test is F-18 of [HARDWARE.md](HARDWARE.md).
+- With `stop_input = nc` and no pin, the node stays stopped. **Never tried on a board**; the firmware reads the pin only with the machine part switched on; only the simulator has run it. The bench test is F-18 of [HARDWARE.md](HARDWARE.md).
 - In a real machine the hardware emergency stop must cut motors, pump and drives by itself.
 
 ## 5. Flashing

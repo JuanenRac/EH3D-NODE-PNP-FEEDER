@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-186-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-199-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.9-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**正直さの確認 - 今日実際に動くもの：** シミュレーションで動作するノードです。ロジックは実物でテスト済みですが、パネル用ファームウェアはビルドできますが、基板で実行したことはなく、ハードウェアもありません。ノードの規則はコンピュータ上でシミュレータに対して動作します（186 件のテストが成功）が、ここにあるものは書き込まれたことも、モーター、テープセンサー、フィーダーのバスに接続されたこともありません。
+**正直さの確認 - 今日実際に動くもの：** シミュレーションで動作するノードです。ロジックは実物でテスト済みですが、パネル用ファームウェアはビルドできますが、基板で実行したことはなく、ハードウェアもありません。ノードの規則はコンピュータ上でシミュレータに対して動作します（199 件のテストが成功）が、ここにあるものは書き込まれたことも、モーター、テープセンサー、フィーダーのバスに接続されたこともありません。
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | バージョン | `0.0.9` |
 | 成熟度 | 足場 |
-| テスト | 186 |
+| テスト | 199 |
 | 技術スタック | C++17 (host tests), Python 3.10+ |
 | 実機での動作 | まだハードウェアでは実行していません |
 
@@ -51,9 +51,9 @@ GPL-3.0-or-later - see LICENSE
 
 | 領域 | 状態 | ここでの意味 |
 |---|---|---|
-| ロジックとシミュレータ | 🟡 | ノードの規則は固定シードのシミュレータに対して動作し、186 件のテストがコンピュータ上で成功します。 |
+| ロジックとシミュレータ | 🟡 | ノードの規則は固定シードのシミュレータに対して動作し、199 件のテストがコンピュータ上で成功します。 |
 | ネットワーク契約 | 🟡 | ノードの語は docs/CONTRACT.md に書かれており、ページと応答が異なるとテストが失敗します。サーバーのプラグインはまだこのノードを使っていません。 |
-| ファームウェア | 🟠 | パネル用ファームウェア（Webパネル、ネットワーク、USB経由のWi-Fi設定、署名付き更新）はESP32-S3向けにビルドできますが、基板で実行したことはありません。機械の出力は一切駆動しません。 |
+| ファームウェア | 🟠 | ファームウェア（Webパネル、ネットワーク、USB経由のWi-Fi設定、署名付き更新、有効にするまで停止しているマシン部分）はESP32-S3向けにビルドできますが、基板で実行したことはありません。 |
 | 実機ハードウェア | 🔴 | モーター、テープセンサー、フィーダーのバスでは何も動いていません。 |
 
 ## 🎯 概要
@@ -116,7 +116,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 テスト
 
-186 件のテスト：固定シードの C++ ホストテスト（シミュレータとネットワークの語を動かし、契約ページと応答を比較）と、リポジトリの Python テストです。CI は C++ テストを AddressSanitizer と UBSan でも実行します。
+199 件のテスト：固定シードの C++ ホストテスト（シミュレータとネットワークの語を動かし、契約ページと応答を比較）と、リポジトリの Python テストです。CI は C++ テストを AddressSanitizer と UBSan でも実行します。
 
 ## 🏗️ ビルドとリリース
 
@@ -137,6 +137,7 @@ EH3D-NODE-PNP-FEEDER/
 │   ├── feeder_config.hpp cfg_text.hpp                                                                                                       設定ファイルと安全な既定値
 │   ├── feeder_frame.hpp                                                                                                                     チェーンバスのフレームとその検査
 │   ├── feeder_unit.hpp                                                                                                                      フィーダー 1 台がテープに対して行うこと
+│   ├── feeder_machine.hpp motor_uart.hpp feeder_twin.hpp                                                                                    ピン上のロジック
 │   ├── feeder_chain.hpp                                                                                                                     チェーンのノード側：再送、検出、送り
 │   ├── feeder_transport.hpp                                                                                                                 RS-485・CAN・I2C 上のフレーム：アドレス、分割、障害、上限
 │   ├── feeder_node.hpp version.hpp                                                                                                          ネットワーク上のノードの語
@@ -144,7 +145,8 @@ EH3D-NODE-PNP-FEEDER/
 │   └── json.hpp auth.hpp semver.hpp backoff.hpp task_health.hpp stored_load.hpp memory_budget.hpp net_text.hpp node_id.hpp civil_time.hpp   ノード間で共有する単純な補助部分。ツールで同一に保つ
 ├── main/
 │   ├── app_main.cpp web_server.cpp                                                                                                          パネル用ファームウェアとWebサーバー
-│   └── network.cpp improv_serial.cpp                                                                                                        ネットワークとUSB経由のWi-Fi設定
+│   ├── network.cpp improv_serial.cpp                                                                                                        ネットワークとUSB経由のWi-Fi設定
+│   └── machine_board.cpp                                                                                                                    基板上のマシン部分（初期状態は停止）
 ├── panel/
 │   └── index.html app.js text.js style.css                                                                                                  パネルのページ（8言語）
 ├── tests/
@@ -152,7 +154,8 @@ EH3D-NODE-PNP-FEEDER/
 │   ├── test_frame.cpp                                                                                                                       フレーム、検査、ノイズ、設定ファイル
 │   ├── test_unit.cpp                                                                                                                        模擬テープ上のフィーダー：詰まり、張力、フィルム、ポケット、バス障害
 │   ├── test_bus.cpp                                                                                                                         3 種のバス：設定、上限、CAN の分割、I2C アドレス、障害
-│   └── test_node.cpp                                                                                                                        ネットワークの語、トークン、安全状態、契約ページ
+│   ├── test_node.cpp                                                                                                                        ネットワークの語、トークン、安全状態、契約ページ
+│   └── test_machine.cpp                                                                                                                     模擬基板上のマシン部分
 ├── docs/
 │   ├── CONTRACT.md                                                                                                                          ノードがネットワーク（とチェーン）上で伝えること
 │   ├── REQUIREMENTS.md                                                                                                                      すべての要件とそれを示すテスト
@@ -183,11 +186,11 @@ EH3D-NODE-PNP-FEEDER/
 
 **現時点で分かっている制限**
 
-* 機械部分のファームウェアはありません。出力、センサー、バスは模擬ピンでのみ動きます。パネル用ファームウェアは機械のピンを一切駆動せず、基板で実行したこともありません。配線ガイドのピンは案です。フィーダーのアドレスはスロットですが、`auto_address` がオンの場合はチェーンがその順に 1、2、3 を割り当てます（シミュレートした線上のみで、配線は存在しません）。
+* ファームウェアのマシン部分（`main/machine_board.cpp`）は、有効にしてピンを指定するまで停止しており、模擬ピンでのみ動かしました。ピン、ドライバー、モーター、センサー、バスは基板で試していません。I2C とサーボは含まれません。配線ガイドのピンは案です。フィーダーのアドレスはスロットですが、`auto_address` がオンの場合はチェーンがその順に 1、2、3 を割り当てます（シミュレートした線上のみで、配線は存在しません）。
 
 **次のステップ**
 
-* 共有ベース上の ESP-IDF ファームウェア、モーターとテープセンサーのドライバー、そして 1 台のフィーダーでの最初のベンチ試験。
+* まずノードと1台のフィーダーでマシン部分のベンチ試験を行い、その後 I2C とサーボ。
 
 ## 🌍 言語
 
