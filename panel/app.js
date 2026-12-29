@@ -92,12 +92,14 @@ function setupView() {
   const password = input('password', '', { autocomplete: 'new-password' });
   const ssid = input('text', '');
   const wifiPassword = input('password', '', { autocomplete: 'off' });
+  const ownKey = input('password', '', { autocomplete: 'new-password' });
   const status = el('p', { class: 'hint' });
   gate(t('setup_title'), el('p', { class: 'muted' }, t('setup_help')), field(t('setup_code'), code), field(t('user'), user), field(t('password'), password),
     field(t('wifi_name_optional'), ssid), field(t('wifi_password'), wifiPassword),
+    field(t('own_key_optional'), ownKey), el('p', { class: 'muted' }, t('own_key_hint')),
     button(t('create'), run(status, async () => {
-      await api('POST', 'setup', { code: code.value.trim().toUpperCase(), user: user.value, password: password.value, language: lang, wifi_ssid: ssid.value, wifi_password: wifiPassword.value });
-      return t('restarting');
+      const made = await api('POST', 'setup', { code: code.value.trim().toUpperCase(), user: user.value, password: password.value, language: lang, wifi_ssid: ssid.value, wifi_password: wifiPassword.value, ap_password: ownKey.value });
+      return made.ap_password ? t('own_key_note') + ' ' + made.ap_ssid + ' / ' + made.ap_password + ' - ' + t('restarting') : t('restarting');
     }), 'primary'), status);
 }
 

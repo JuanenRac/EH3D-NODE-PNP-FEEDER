@@ -39,6 +39,7 @@ extern "C" {
 #include "core/auth.hpp"
 #include "core/board.hpp"
 #include "core/netplan.hpp"
+#include "core/own_network.hpp"
 #include "core/json.hpp"
 #include "core/ota_slot.hpp"
 #include "core/upload_sig.hpp"
@@ -300,18 +301,23 @@ esp_err_t post_setup(httpd_req_t* r) {
   }
   const std::string user = in.string_or("user", ""), password = in.string_or("password", "");
   // What the node needs to be reachable after the setup: the Wi-Fi network it is to join (optional), and its own network, named after the board and keyed
-  // with the setup code the administrator has just used (it can be changed in the panel).
+  // with the key given in the form or, with none, one the node makes (never the set-up code; it can be changed in the panel).
   config::Settings s = store::settings();
   const std::string language = in.string_or("language", "");
   if (config::language_is_known(language)) s.language = language;
   const std::string wifi_ssid = in.string_or("wifi_ssid", ""), wifi_password = in.string_or("wifi_password", "");
   // A Wi-Fi network given here is how a node with no cable is set up on a bench: it is then the way in, whatever the board has.
   if (!wifi_ssid.empty()) { s.uplink = config::Uplink::kWifi; s.sta.enabled = true; s.sta.ssid = wifi_ssid; s.sta.password = wifi_password; }
+  bool made_key = false;   // a key the node made is told once: in this answer and on the USB console
   if (!s.ap.enabled) {
+    const std::string asked = in.string_or("ap_password", "");
+    std::uint8_t random[ownnet::kMadeKey];
+    random_bytes(random, sizeof random);
+    if (!ownnet::choose_key(asked, code, random, s.ap.password)) return send_error(r, 422, "weak_ap_password");
+    made_key = asked.empty();
     s.ap.enabled = true;
     s.ap.ssid = "EH3D-NODE-PNP-FEEDER-" + netplan::upper(store::mac_tail());
     s.ap.security = config::WifiSecurity::kWpa2;
-    s.ap.password = code;
   }
   const config::Problems problems = config::validate(s);
   if (!problems.empty()) {
@@ -338,7 +344,12 @@ esp_err_t post_setup(httpd_req_t* r) {
   std::string cookie;
   start_session(r, user, auth::Role::kAdmin, cookie);
   restart_after(4000);
-  return send_ok(r, true);
+  if (!made_key) return send_ok(r, true);
+  // printed, not logged: the log is shown in the panel to every user
+  std::printf("SETUP: the node's own network \"%s\" has the password %s\n", s.ap.ssid.c_str(), s.ap.password.c_str());
+  json::Writer w;
+  w.begin_object().field("ok", true).field("restart_required", true).field("ap_ssid", s.ap.ssid).field("ap_password", s.ap.password).end_object();
+  return send_json(r, 200, w.str());
 }
 
 esp_err_t post_login(httpd_req_t* r) {
