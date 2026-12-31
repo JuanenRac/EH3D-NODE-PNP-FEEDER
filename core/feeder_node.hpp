@@ -445,7 +445,7 @@ private:
 
     static int outcome_status(const Outcome& o) {
         if (o.ok) return 200;
-        if (o.why == "offline" || o.why == "no_answer") return 503;
+        if (o.why == "offline" || o.why == "no_answer" || o.why == "move_unknown") return 503;
         if (o.why == "bad_slot" || o.why == "bad_argument") return 400;
         return 409;
     }

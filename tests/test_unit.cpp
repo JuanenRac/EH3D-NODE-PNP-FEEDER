@@ -265,6 +265,37 @@ TEST(a_feeder_that_loses_the_node_stops_the_tape_and_holds_the_safe_state) {
     CHECK(r.ctrl.slot(1).state == State::Idle);
 }
 
+namespace {
+
+/// A chain whose answers are lost from the moment an advance was accepted: the frames still reach the feeders.
+struct MuteAfterAdvance : SimChain {
+    using SimChain::SimChain;
+    bool mute = false;
+    std::vector<std::uint8_t> exchange(const std::vector<std::uint8_t>& request, std::uint32_t timeout_ms) override {
+        std::vector<std::uint8_t> back = SimChain::exchange(request, timeout_ms);
+        if (mute) return {};
+        Decoder d;
+        d.push(request);
+        Frame f;
+        if (d.next(f) && f.cmd == kCmdAdvance) mute = true;
+        return back;
+    }
+};
+
+}  // namespace
+
+TEST(a_feeder_that_stops_answering_in_a_move_is_told_to_stop_and_the_move_is_unknown) {
+    Settings s = three_slots();
+    s.pitch_mm = 16;
+    MuteAfterAdvance chain(s, 1);
+    Controller ctrl(chain, s);
+    CHECK(ctrl.discover() == 3);
+    const Outcome o = ctrl.advance(1, 8);
+    CHECK(!o.ok && o.why == "move_unknown");
+    CHECK(chain.unit(1).unit.state() != State::Advancing);
+    CHECK(chain.unit(1).tape.pos_mm < 128.0);
+}
+
 TEST(a_stop_to_all_stops_every_feeder) {
     Settings s = three_slots();
     s.pitch_mm = 16;

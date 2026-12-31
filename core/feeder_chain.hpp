@@ -207,7 +207,12 @@ public:
         if (!s.online) { o.ok = false; o.why = "offline"; return o; }
         halted_ = false;
         Reply r = request(static_cast<std::uint8_t>(slot_n), backward ? kCmdRetract : kCmdAdvance, {static_cast<std::uint8_t>(count)});
-        if (!r.ok) { o.ok = false; o.why = error_text(r.error); return o; }
+        if (!r.ok) {
+            o.ok = false;
+            // no answer does not say the order was not taken: the tape is stopped, and nobody is told that it did not move
+            if (r.error == kErrNoAnswer) { give_up(slot_n); o.why = "move_unknown"; } else o.why = error_text(r.error);
+            return o;
+        }
         std::uint32_t waited = 0;
         const std::uint32_t poll = 20;
         // the node is busy with this move and its own heartbeat does not run: the other feeders hear it from here, or a long move would send them all to their safe state
@@ -230,7 +235,7 @@ public:
                 broadcast(kCmdPing);
                 beat = bus_.now_ms();
             }
-            if (!request(static_cast<std::uint8_t>(slot_n), kCmdStatus).ok) { o.ok = false; o.why = "no_answer"; return o; }
+            if (!request(static_cast<std::uint8_t>(slot_n), kCmdStatus).ok) { give_up(slot_n); o.ok = false; o.why = "move_unknown"; return o; }
         }
         switch (s.state) {
             case State::Idle: o.ok = true; o.why = "ok"; break;
@@ -244,6 +249,12 @@ public:
     }
 
 private:
+    /// Stops a feeder that no longer answers: to all first (heard even when its answers are what is lost), then to it on its own.
+    void give_up(int slot_n) {
+        broadcast(kCmdStop);
+        request(static_cast<std::uint8_t>(slot_n), kCmdStop);
+    }
+
     /// True when something answers a ping on this address (asked up to `bus_retries` + 1 times; no state is changed).
     bool probe(std::uint8_t addr) {
         Frame f;

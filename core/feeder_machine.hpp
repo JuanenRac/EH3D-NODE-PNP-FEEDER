@@ -33,7 +33,7 @@ namespace pnp_feeder {
 
 constexpr std::uint16_t kDefaultMachinePort = 8080;  // the panel of the node owns 80 and 443
 constexpr std::size_t kMaxMachineText = 4096;
-constexpr std::uint32_t kMaxTickMs = 20;             // a feeder never moves more than this much time of tape in one turn of its loop
+constexpr std::uint32_t kMaxTickMs = 10;             // a feeder never moves more than this much time of tape in one turn of its loop: less than the node waits for an answer
 
 enum class Role { Node, Feeder };
 
