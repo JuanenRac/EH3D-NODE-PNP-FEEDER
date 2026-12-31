@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-219-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-235-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.1.0-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Comprobación de honestidad - lo que se ejecuta hoy:** un nodo que funciona en simulación: lógica real y probada, con un firmware de panel que se compila pero nunca se ha ejecutado en una placa, y sin hardware. Las reglas del nodo se ejecutan en un ordenador contra un simulador (pasan 219 pruebas), pero nada de esto se ha flasheado ni conectado a un motor, un sensor de cinta o un bus de alimentadores.
+**Comprobación de honestidad - lo que se ejecuta hoy:** un nodo que funciona en simulación: lógica real y probada, con un firmware de panel que se compila pero nunca se ha ejecutado en una placa, y sin hardware. Las reglas del nodo se ejecutan en un ordenador contra un simulador (pasan 235 pruebas), pero nada de esto se ha flasheado ni conectado a un motor, un sensor de cinta o un bus de alimentadores.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versión | `0.1.0` |
 | Madurez | Andamiaje |
-| Pruebas | 219 |
+| Pruebas | 235 |
 | Pila tecnológica | C++17 (host tests), Python 3.10+ |
 | En hardware real | Aún no se ha ejecutado en hardware |
 
@@ -51,7 +51,7 @@ Cada línea es una parte de este repositorio y la luz dice hasta dónde llega ho
 
 | Área | Estado | Qué significa aquí |
 |---|---|---|
-| Lógica y simulador | 🟡 | Las reglas del nodo se ejecutan contra un simulador con semilla fija; pasan 219 pruebas en un ordenador. |
+| Lógica y simulador | 🟡 | Las reglas del nodo se ejecutan contra un simulador con semilla fija; pasan 235 pruebas en un ordenador. |
 | Contrato de red | 🟡 | Las palabras del nodo están en docs/CONTRACT.md y una prueba falla si la página y las respuestas difieren; el plugin del servidor todavía no usa este nodo. |
 | Firmware | 🟠 | El firmware (panel web, red, configuración Wi-Fi por USB, actualización firmada y la parte de máquina, apagada hasta que se enciende) compila para el ESP32-S3 y nunca se ha ejecutado en una placa. |
 | Hardware real | 🔴 | Nada se ha ejecutado en un motor, un sensor de cinta o un bus de alimentadores. |
@@ -116,7 +116,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Pruebas
 
-219 pruebas: pruebas de C++ en el ordenador con semilla fija (ejecutan el simulador y las palabras de la red y comparan la página del contrato con las respuestas) y pruebas de Python del repositorio. La CI también ejecuta las de C++ con AddressSanitizer y UBSan.
+235 pruebas: pruebas de C++ en el ordenador con semilla fija (ejecutan el simulador y las palabras de la red y comparan la página del contrato con las respuestas) y pruebas de Python del repositorio. La CI también ejecuta las de C++ con AddressSanitizer y UBSan.
 
 ## 🏗️ Compilación y publicación
 
@@ -137,7 +137,7 @@ EH3D-NODE-PNP-FEEDER/
 │   ├── feeder_config.hpp cfg_text.hpp                                                                                                       el archivo de ajustes y sus valores seguros
 │   ├── feeder_frame.hpp                                                                                                                     la trama del bus de la cadena, con su comprobación
 │   ├── feeder_unit.hpp                                                                                                                      lo que hace un alimentador con la cinta
-│   ├── feeder_machine.hpp motor_uart.hpp feeder_twin.hpp                                                                                    la lógica sobre los pines
+│   ├── feeder_machine.hpp machine_port.hpp motor_uart.hpp feeder_twin.hpp                                                                   la lógica sobre los pines
 │   ├── feeder_chain.hpp                                                                                                                     el lado del nodo en la cadena: repeticiones, descubrimiento, avance
 │   ├── feeder_transport.hpp                                                                                                                 la trama en RS-485, CAN e I2C: direcciones, trozos, fallos, límites
 │   ├── feeder_node.hpp version.hpp                                                                                                          las palabras del nodo en la red
@@ -155,7 +155,8 @@ EH3D-NODE-PNP-FEEDER/
 │   ├── test_unit.cpp                                                                                                                        el alimentador sobre una cinta simulada: atascos, tensión, lámina, alvéolos, fallos del bus
 │   ├── test_bus.cpp                                                                                                                         los tres buses: ajustes, límites, trozos CAN, direcciones I2C, fallos
 │   ├── test_node.cpp                                                                                                                        las palabras de la red, el token, el estado seguro y la página del contrato
-│   └── test_machine.cpp                                                                                                                     la parte de máquina en una placa simulada
+│   ├── test_machine.cpp                                                                                                                     la parte de máquina en una placa simulada
+│   └── test_port.cpp                                                                                                                        las conexiones del puerto de máquina, sin esperar nunca
 ├── docs/
 │   ├── CONTRACT.md                                                                                                                          lo que dice el nodo en la red (y en la cadena)
 │   ├── REQUIREMENTS.md                                                                                                                      cada requisito y la prueba que lo demuestra

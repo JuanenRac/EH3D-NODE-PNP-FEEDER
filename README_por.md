@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-219-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-235-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.1.0-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Verificação de honestidade - o que funciona hoje:** um nó que funciona em simulação: lógica real e testada, com um firmware de painel que se compila mas nunca correu numa placa, e sem hardware. As regras do nó correm num computador contra um simulador (219 testes passam), mas nada aqui foi gravado ou ligado a um motor, um sensor de fita ou um barramento de alimentadores.
+**Verificação de honestidade - o que funciona hoje:** um nó que funciona em simulação: lógica real e testada, com um firmware de painel que se compila mas nunca correu numa placa, e sem hardware. As regras do nó correm num computador contra um simulador (235 testes passam), mas nada aqui foi gravado ou ligado a um motor, um sensor de fita ou um barramento de alimentadores.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versão | `0.1.0` |
 | Maturidade | Estrutura inicial |
-| Testes | 219 |
+| Testes | 235 |
 | Tecnologias | C++17 (host tests), Python 3.10+ |
 | Em hardware real | Ainda não executado em hardware |
 
@@ -51,7 +51,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 
 | Área | Estado | O que significa aqui |
 |---|---|---|
-| Lógica e simulador | 🟡 | As regras do nó correm contra um simulador com semente fixa; 219 testes passam num computador. |
+| Lógica e simulador | 🟡 | As regras do nó correm contra um simulador com semente fixa; 235 testes passam num computador. |
 | Contrato de rede | 🟡 | As palavras do nó estão escritas em docs/CONTRACT.md e um teste falha quando a página e as respostas diferem; o plugin do servidor ainda não usa este nó. |
 | Firmware | 🟠 | O firmware (painel web, rede, configuração Wi-Fi por USB, atualização assinada e a parte da máquina, desligada até ser ligada) compila para o ESP32-S3 e nunca correu numa placa. |
 | Hardware real | 🔴 | Nada correu em um motor, um sensor de fita ou um barramento de alimentadores. |
@@ -116,7 +116,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Testes
 
-219 testes: testes de C++ no computador com semente fixa (executam o simulador e as palavras da rede e comparam a página do contrato com as respostas) e testes de Python do repositório. A CI também executa os de C++ com AddressSanitizer e UBSan.
+235 testes: testes de C++ no computador com semente fixa (executam o simulador e as palavras da rede e comparam a página do contrato com as respostas) e testes de Python do repositório. A CI também executa os de C++ com AddressSanitizer e UBSan.
 
 ## 🏗️ Compilação e publicação
 
@@ -137,7 +137,7 @@ EH3D-NODE-PNP-FEEDER/
 │   ├── feeder_config.hpp cfg_text.hpp                                                                                                       o ficheiro de definições e os seus valores seguros
 │   ├── feeder_frame.hpp                                                                                                                     a trama do barramento da cadeia, com a sua verificação
 │   ├── feeder_unit.hpp                                                                                                                      o que um alimentador faz com a fita
-│   ├── feeder_machine.hpp motor_uart.hpp feeder_twin.hpp                                                                                    a lógica sobre os pinos
+│   ├── feeder_machine.hpp machine_port.hpp motor_uart.hpp feeder_twin.hpp                                                                   a lógica sobre os pinos
 │   ├── feeder_chain.hpp                                                                                                                     o lado do nó na cadeia: repetições, descoberta, avanço
 │   ├── feeder_transport.hpp                                                                                                                 a trama em RS-485, CAN e I2C: endereços, partes, falhas, limites
 │   ├── feeder_node.hpp version.hpp                                                                                                          as palavras do nó na rede
@@ -155,7 +155,8 @@ EH3D-NODE-PNP-FEEDER/
 │   ├── test_unit.cpp                                                                                                                        o alimentador numa fita simulada: encravamentos, tensão, película, alvéolos, falhas do barramento
 │   ├── test_bus.cpp                                                                                                                         os três barramentos: definições, limites, partes CAN, endereços I2C, falhas
 │   ├── test_node.cpp                                                                                                                        as palavras da rede, o token, o estado seguro e a página do contrato
-│   └── test_machine.cpp                                                                                                                     a parte da máquina numa placa simulada
+│   ├── test_machine.cpp                                                                                                                     a parte da máquina numa placa simulada
+│   └── test_port.cpp                                                                                                                        as ligações da porta da máquina, sem nunca esperar
 ├── docs/
 │   ├── CONTRACT.md                                                                                                                          o que o nó diz na rede (e na cadeia)
 │   ├── REQUIREMENTS.md                                                                                                                      cada requisito e o teste que o demonstra

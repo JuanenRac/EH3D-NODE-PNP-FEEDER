@@ -53,9 +53,9 @@ Jusqu'à 32 distributeurs. Avec `auto_address`, une ligne de plus va d'un distri
 | Capteur de bande (`pin_tape`) | 40 |
 | Capteur d'alvéole (`pin_pocket`) | 41 |
 | Capteur du film (`pin_film`) | 42 |
-| LED d'identification (facultative) (`pin_led`) | 48 |
-| Adressage entrée / sortie (`auto_address`) (`pin_chain_in` / `pin_chain_out`) | 47 / 38 |
-| Signal du servo (à la place du moteur pas à pas) (`pin_servo`) | 5 |
+| LED d'identification (facultative) (`pin_led`) | — |
+| Adressage entrée / sortie (`auto_address`) (`pin_chain_in` / `pin_chain_out`) | — |
+| Signal du servo (à la place du moteur pas à pas) (`pin_servo`) | = `pin_step` |
 
 ## 4. Arrêt physique
 

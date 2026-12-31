@@ -53,9 +53,9 @@
 | テープセンサー (`pin_tape`) | 40 |
 | ポケットセンサー (`pin_pocket`) | 41 |
 | カバーフィルムセンサー (`pin_film`) | 42 |
-| 識別 LED(任意) (`pin_led`) | 48 |
-| アドレス割り当て 入力 / 出力(`auto_address`) (`pin_chain_in` / `pin_chain_out`) | 47 / 38 |
-| サーボ信号(ステッピングモーターの代わり) (`pin_servo`) | 5 |
+| 識別 LED(任意) (`pin_led`) | — |
+| アドレス割り当て 入力 / 出力(`auto_address`) (`pin_chain_in` / `pin_chain_out`) | — |
+| サーボ信号(ステッピングモーターの代わり) (`pin_servo`) | = `pin_step` |
 
 ## 4. 物理停止
 

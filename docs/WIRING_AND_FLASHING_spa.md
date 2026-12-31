@@ -53,9 +53,9 @@ Hasta 32 alimentadores. Con `auto_address` hay además una línea de alimentador
 | Sensor de cinta (`pin_tape`) | 40 |
 | Sensor de alveolo (`pin_pocket`) | 41 |
 | Sensor del film (`pin_film`) | 42 |
-| LED de identificación (opcional) (`pin_led`) | 48 |
-| Direccionamiento entrada / salida (`auto_address`) (`pin_chain_in` / `pin_chain_out`) | 47 / 38 |
-| Señal del servo (en lugar del motor paso a paso) (`pin_servo`) | 5 |
+| LED de identificación (opcional) (`pin_led`) | — |
+| Direccionamiento entrada / salida (`auto_address`) (`pin_chain_in` / `pin_chain_out`) | — |
+| Señal del servo (en lugar del motor paso a paso) (`pin_servo`) | = `pin_step` |
 
 ## 4. Parada física
 

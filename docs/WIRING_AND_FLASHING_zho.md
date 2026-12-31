@@ -53,9 +53,9 @@
 | 料带传感器 (`pin_tape`) | 40 |
 | 料穴传感器 (`pin_pocket`) | 41 |
 | 盖带传感器 (`pin_film`) | 42 |
-| 识别 LED（可选） (`pin_led`) | 48 |
-| 编址输入 / 输出（`auto_address`） (`pin_chain_in` / `pin_chain_out`) | 47 / 38 |
-| 舵机信号（代替步进电机） (`pin_servo`) | 5 |
+| 识别 LED（可选） (`pin_led`) | — |
+| 编址输入 / 输出（`auto_address`） (`pin_chain_in` / `pin_chain_out`) | — |
+| 舵机信号（代替步进电机） (`pin_servo`) | = `pin_step` |
 
 ## 4. 物理急停
 

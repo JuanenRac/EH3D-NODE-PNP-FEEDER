@@ -53,9 +53,9 @@ Fino a 32 alimentatori. Con `auto_address` un'altra linea va da un alimentatore 
 | Sensore del nastro (`pin_tape`) | 40 |
 | Sensore dell'alveolo (`pin_pocket`) | 41 |
 | Sensore del film (`pin_film`) | 42 |
-| LED di identificazione (facoltativo) (`pin_led`) | 48 |
-| Indirizzamento ingresso / uscita (`auto_address`) (`pin_chain_in` / `pin_chain_out`) | 47 / 38 |
-| Segnale del servo (al posto del motore passo-passo) (`pin_servo`) | 5 |
+| LED di identificazione (facoltativo) (`pin_led`) | — |
+| Indirizzamento ingresso / uscita (`auto_address`) (`pin_chain_in` / `pin_chain_out`) | — |
+| Segnale del servo (al posto del motore passo-passo) (`pin_servo`) | = `pin_step` |
 
 ## 4. Arresto fisico
 

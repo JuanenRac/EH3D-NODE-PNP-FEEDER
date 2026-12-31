@@ -51,9 +51,9 @@ Up to 32 feeders. With `auto_address` one more line goes from feeder to feeder; 
 | Tape sensor (`pin_tape`) | 40 |
 | Pocket sensor (`pin_pocket`) | 41 |
 | Cover film sensor (`pin_film`) | 42 |
-| Identify LED (optional) (`pin_led`) | 48 |
-| Addressing in / out (`auto_address`) (`pin_chain_in` / `pin_chain_out`) | 47 / 38 |
-| Servo signal (instead of the step motor) (`pin_servo`) | 5 |
+| Identify LED (optional) (`pin_led`) | — |
+| Addressing in / out (`auto_address`) (`pin_chain_in` / `pin_chain_out`) | — |
+| Servo signal (instead of the step motor) (`pin_servo`) | = `pin_step` |
 
 ## 4. Physical stop
 

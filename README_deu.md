@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-219-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-235-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.1.0-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Ehrlichkeitscheck - was heute tatsächlich läuft:** ein Knoten, der in der Simulation funktioniert: echte, getestete Logik, mit einer Panel-Firmware, die gebaut wird, aber noch nie auf einer Platine lief, und ohne Hardware. Die Regeln des Knotens laufen auf einem Rechner gegen einen Simulator (219 Tests bestehen), aber nichts davon wurde geflasht oder mit einem Motor, einem Gurtsensor oder einem Zuführerbus verbunden.
+**Ehrlichkeitscheck - was heute tatsächlich läuft:** ein Knoten, der in der Simulation funktioniert: echte, getestete Logik, mit einer Panel-Firmware, die gebaut wird, aber noch nie auf einer Platine lief, und ohne Hardware. Die Regeln des Knotens laufen auf einem Rechner gegen einen Simulator (235 Tests bestehen), aber nichts davon wurde geflasht oder mit einem Motor, einem Gurtsensor oder einem Zuführerbus verbunden.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.1.0` |
 | Reifegrad | Gerüst |
-| Tests | 219 |
+| Tests | 235 |
 | Technologie-Stack | C++17 (host tests), Python 3.10+ |
 | Auf echter Hardware | Noch nicht auf Hardware ausgeführt |
 
@@ -51,7 +51,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 
 | Bereich | Stand | Was das hier bedeutet |
 |---|---|---|
-| Logik und Simulator | 🟡 | Die Regeln des Knotens laufen gegen einen Simulator mit festem Seed; 219 Tests bestehen auf einem Rechner. |
+| Logik und Simulator | 🟡 | Die Regeln des Knotens laufen gegen einen Simulator mit festem Seed; 235 Tests bestehen auf einem Rechner. |
 | Netzwerkvertrag | 🟡 | Die Worte des Knotens stehen in docs/CONTRACT.md und ein Test schlägt fehl, wenn Seite und Antworten abweichen; das Plugin des Servers nutzt diesen Knoten noch nicht. |
 | Firmware | 🟠 | Die Firmware (Web-Panel, Netzwerk, WLAN-Einrichtung über USB, signierte Aktualisierung und der Maschinenteil, der bis zum Einschalten aus ist) wird für den ESP32-S3 gebaut und lief nie auf einer Platine. |
 | Echte Hardware | 🔴 | Auf einem Motor, einem Gurtsensor oder einem Zuführerbus ist noch nichts gelaufen. |
@@ -116,7 +116,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Tests
 
-219 Tests: C++-Tests auf dem Rechner mit festem Seed (sie lassen den Simulator und die Netzwerkworte laufen und vergleichen die Vertragsseite mit den Antworten) und Python-Tests des Repositorys. Die CI führt die C++-Tests auch mit AddressSanitizer und UBSan aus.
+235 Tests: C++-Tests auf dem Rechner mit festem Seed (sie lassen den Simulator und die Netzwerkworte laufen und vergleichen die Vertragsseite mit den Antworten) und Python-Tests des Repositorys. Die CI führt die C++-Tests auch mit AddressSanitizer und UBSan aus.
 
 ## 🏗️ Build und Veröffentlichung
 
@@ -137,7 +137,7 @@ EH3D-NODE-PNP-FEEDER/
 │   ├── feeder_config.hpp cfg_text.hpp                                                                                                       die Einstellungsdatei und ihre sicheren Standardwerte
 │   ├── feeder_frame.hpp                                                                                                                     der Rahmen des Kettenbusses mit seiner Prüfung
 │   ├── feeder_unit.hpp                                                                                                                      was ein Zuführer mit dem Gurt tut
-│   ├── feeder_machine.hpp motor_uart.hpp feeder_twin.hpp                                                                                    die Logik über die Pins
+│   ├── feeder_machine.hpp machine_port.hpp motor_uart.hpp feeder_twin.hpp                                                                   die Logik über die Pins
 │   ├── feeder_chain.hpp                                                                                                                     die Knotenseite der Kette: Wiederholungen, Erkennung, Vorschub
 │   ├── feeder_transport.hpp                                                                                                                 der Rahmen auf RS-485, CAN und I2C: Adressen, Teile, Fehler, Grenzen
 │   ├── feeder_node.hpp version.hpp                                                                                                          die Worte des Knotens im Netzwerk
@@ -155,7 +155,8 @@ EH3D-NODE-PNP-FEEDER/
 │   ├── test_unit.cpp                                                                                                                        der Zuführer an einem simulierten Gurt: Staus, Zug, Folie, Taschen, Busfehler
 │   ├── test_bus.cpp                                                                                                                         die drei Busse: Einstellungen, Grenzen, CAN-Teile, I2C-Adressen, Fehler
 │   ├── test_node.cpp                                                                                                                        die Netzwerkworte, das Token, der sichere Zustand und die Vertragsseite
-│   └── test_machine.cpp                                                                                                                     der Maschinenteil auf einer simulierten Platine
+│   ├── test_machine.cpp                                                                                                                     der Maschinenteil auf einer simulierten Platine
+│   └── test_port.cpp                                                                                                                        die Verbindungen des Maschinenports, ohne je zu warten
 ├── docs/
 │   ├── CONTRACT.md                                                                                                                          was der Knoten im Netzwerk (und in der Kette) sagt
 │   ├── REQUIREMENTS.md                                                                                                                      jede Anforderung und der Test, der sie zeigt

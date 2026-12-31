@@ -53,9 +53,9 @@ Bis zu 32 Zuführungen. Mit `auto_address` läuft eine weitere Leitung von Zufü
 | Bandsensor (`pin_tape`) | 40 |
 | Taschensensor (`pin_pocket`) | 41 |
 | Sensor der Deckfolie (`pin_film`) | 42 |
-| Kennungs-LED (optional) (`pin_led`) | 48 |
-| Adressierung Eingang / Ausgang (`auto_address`) (`pin_chain_in` / `pin_chain_out`) | 47 / 38 |
-| Servosignal (anstelle des Schrittmotors) (`pin_servo`) | 5 |
+| Kennungs-LED (optional) (`pin_led`) | — |
+| Adressierung Eingang / Ausgang (`auto_address`) (`pin_chain_in` / `pin_chain_out`) | — |
+| Servosignal (anstelle des Schrittmotors) (`pin_servo`) | = `pin_step` |
 
 ## 4. Physischer Stopp
 
