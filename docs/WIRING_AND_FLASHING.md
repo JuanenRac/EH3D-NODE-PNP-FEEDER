@@ -38,6 +38,23 @@ Up to 32 feeders. With `auto_address` one more line goes from feeder to feeder; 
 | Addressing line (`auto_address`) | 47 |
 | Stop button (`stop_pin`) | 38 |
 
+**Proposed pins of a feeder (`role = feeder`), not verified on any board.** All of them must be named before the machine part drives anything; the stall line (`pin_motor_diag`) is required with a stepper.
+
+| Signal | GPIO |
+|---|---|
+| Step (`pin_step`) | 5 |
+| Direction (`pin_dir`) | 6 |
+| Driver enable (`pin_motor_enable`) | 7 |
+| Stall line of the driver (`pin_motor_diag`) | 8 |
+| Serial line to the driver (optional) (`pin_uart_tx`) | 39 |
+| Tension sensor (GPIO 1 to 10) (`pin_tension`) | 4 |
+| Tape sensor (`pin_tape`) | 40 |
+| Pocket sensor (`pin_pocket`) | 41 |
+| Cover film sensor (`pin_film`) | 42 |
+| Identify LED (optional) (`pin_led`) | 48 |
+| Addressing in / out (`auto_address`) (`pin_chain_in` / `pin_chain_out`) | 47 / 38 |
+| Servo signal (instead of the step motor) (`pin_servo`) | 5 |
+
 ## 4. Physical stop
 
 - **Optional stop button, off by default.** `stop_input = nc` and `stop_pin = <GPIO>` (`off` and `-1` out of the box). Wire a normally closed (NC) contact between that pin and GND; the pin needs a pull-up (3.3 V). Closed loop: the node works. Button pressed, broken wire or unplugged connector: the node stops.

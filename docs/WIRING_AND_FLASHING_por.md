@@ -40,6 +40,23 @@ Até 32 alimentadores. Com `auto_address` há mais uma linha de alimentador em a
 | Linha de endereçamento (`auto_address`) | 47 |
 | Botão de paragem (`stop_pin`) | 38 |
 
+**Pinos propostos para um alimentador (`role = feeder`), não verificados em nenhuma placa.** Têm de ser todos indicados antes de a parte da máquina acionar o que quer que seja; com motor passo a passo a linha de bloqueio (`pin_motor_diag`) é obrigatória.
+
+| Sinal | GPIO |
+|---|---|
+| Passo (`pin_step`) | 5 |
+| Direção (`pin_dir`) | 6 |
+| Ativação do controlador (`pin_motor_enable`) | 7 |
+| Linha de bloqueio do controlador (`pin_motor_diag`) | 8 |
+| Linha série para o controlador (opcional) (`pin_uart_tx`) | 39 |
+| Sensor de tensão (GPIO 1 a 10) (`pin_tension`) | 4 |
+| Sensor da fita (`pin_tape`) | 40 |
+| Sensor do alvéolo (`pin_pocket`) | 41 |
+| Sensor da película (`pin_film`) | 42 |
+| LED de identificação (opcional) (`pin_led`) | 48 |
+| Endereçamento entrada / saída (`auto_address`) (`pin_chain_in` / `pin_chain_out`) | 47 / 38 |
+| Sinal do servo (em vez do motor passo a passo) (`pin_servo`) | 5 |
+
 ## 4. Paragem física
 
 - **Botão de paragem opcional, desligado de origem.** `stop_input = nc` e `stop_pin = <GPIO>` (de origem `off` e `-1`). Ligue um contacto normalmente fechado (NC) entre esse pino e GND; o pino precisa de pull-up (3,3 V). Circuito fechado: o nó trabalha. Botão premido, fio partido ou conector solto: o nó para.

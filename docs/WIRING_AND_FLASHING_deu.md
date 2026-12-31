@@ -40,6 +40,23 @@ Bis zu 32 Zuführungen. Mit `auto_address` läuft eine weitere Leitung von Zufü
 | Adressleitung (`auto_address`) | 47 |
 | Stopptaster (`stop_pin`) | 38 |
 
+**Vorgeschlagene Pins eines Zuführers (`role = feeder`), auf keiner Platine geprüft.** Alle müssen benannt sein, bevor der Maschinenteil etwas ansteuert; mit Schrittmotor ist die Blockierleitung (`pin_motor_diag`) Pflicht.
+
+| Signal | GPIO |
+|---|---|
+| Schritt (`pin_step`) | 5 |
+| Richtung (`pin_dir`) | 6 |
+| Freigabe des Treibers (`pin_motor_enable`) | 7 |
+| Blockierleitung des Treibers (`pin_motor_diag`) | 8 |
+| Serielle Leitung zum Treiber (optional) (`pin_uart_tx`) | 39 |
+| Spannungssensor (GPIO 1 bis 10) (`pin_tension`) | 4 |
+| Bandsensor (`pin_tape`) | 40 |
+| Taschensensor (`pin_pocket`) | 41 |
+| Sensor der Deckfolie (`pin_film`) | 42 |
+| Kennungs-LED (optional) (`pin_led`) | 48 |
+| Adressierung Eingang / Ausgang (`auto_address`) (`pin_chain_in` / `pin_chain_out`) | 47 / 38 |
+| Servosignal (anstelle des Schrittmotors) (`pin_servo`) | 5 |
+
 ## 4. Physischer Stopp
 
 - **Optionaler Stopptaster, ab Werk aus.** `stop_input = nc` und `stop_pin = <GPIO>` (ab Werk `off` und `-1`). Einen Öffner (NC) zwischen diesen Pin und GND schalten; der Pin braucht einen Pull-up (3,3 V). Kreis geschlossen: der Knoten arbeitet. Taster gedrückt, Kabelbruch oder Stecker gezogen: der Knoten stoppt.

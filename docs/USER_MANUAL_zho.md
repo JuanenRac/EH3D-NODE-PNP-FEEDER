@@ -22,7 +22,7 @@
 
 ## 首次设置
 
-没有可刷写的内容。目前能运行的是带模拟器的逻辑，需要有 C++17 编译器和 CMake 3.16 以上的电脑：
+固件可按[接线与烧录指南](WIRING_AND_FLASHING_zho.md)写入电路板，但从未在任何电路板上运行过。实际运行过的是带模拟器的逻辑，需要有 C++17 编译器和 CMake 3.16 以上的电脑：
 
 ```text
 cmake -S tests -B build/host
@@ -37,11 +37,11 @@ ctest --test-dir build/host --output-on-failure
 
 ## 网页面板
 
-本节点没有网页面板，也没有屏幕。
+固件带有八种语言的网页面板，端口 80（HTTPS 为 443）：首次设置、用户、网络、签名更新和机器部分（系统页）。没有屏幕。从未在电路板上运行过。
 
 ## 接口
 
-这些请求由模拟器中的节点逻辑应答；目前没有服务程序或固件对外提供。每个应答一行 JSON；令牌用 `Authorization: Bearer`。全部字段见 CONTRACT.md。
+这些请求由节点逻辑应答：在模拟器中，以及在固件的机器部分（端口 8080，即 `port`），后者从未在电路板上运行过。目前还没有服务程序使用它们。每个应答一行 JSON；令牌用 `Authorization: Bearer`。全部字段见 CONTRACT.md。
 
 | 请求 | 含义 |
 |---|---|
@@ -69,10 +69,10 @@ ctest --test-dir build/host --output-on-failure
 | 键 | 默认值 | 含义 |
 |---|---|---|
 | `token` | — | 访问令牌。 |
-| `port` | `80` | HTTP 端口。 |
+| `port` | `8080` | 机器指令端口（80 和 443 归面板使用）。 |
 | `slots` | `8` | 1 到 32。 |
 | `pitch_mm` | `4` | 默认步距（mm）。 |
-| `actuator / steps_per_mm` | `stepper / 80` | `stepper` 或 `servo`（舵机仅有计算）。 |
+| `actuator / steps_per_mm` | `stepper / 80` | `stepper` 或 `servo`（舵机按行程动作；从未在电路板上试过）。 |
 | `motion_mm_per_s` | `20` | 送带速度。 |
 | `pocket_check / film_check` | `1 / 1` | 检查料穴和盖带。 |
 | `tension_min / tension_max` | `200 / 800` | 张力范围（传感器单位）。 |

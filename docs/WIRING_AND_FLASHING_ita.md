@@ -40,6 +40,23 @@ Fino a 32 alimentatori. Con `auto_address` un'altra linea va da un alimentatore 
 | Linea di indirizzamento (`auto_address`) | 47 |
 | Pulsante di arresto (`stop_pin`) | 38 |
 
+**Pin proposti per un alimentatore (`role = feeder`), non verificati su nessuna scheda.** Vanno indicati tutti prima che la parte macchina comandi qualcosa; con un motore passo-passo la linea di stallo (`pin_motor_diag`) è obbligatoria.
+
+| Segnale | GPIO |
+|---|---|
+| Passo (`pin_step`) | 5 |
+| Direzione (`pin_dir`) | 6 |
+| Abilitazione del driver (`pin_motor_enable`) | 7 |
+| Linea di stallo del driver (`pin_motor_diag`) | 8 |
+| Linea seriale verso il driver (facoltativa) (`pin_uart_tx`) | 39 |
+| Sensore di tensione (GPIO da 1 a 10) (`pin_tension`) | 4 |
+| Sensore del nastro (`pin_tape`) | 40 |
+| Sensore dell'alveolo (`pin_pocket`) | 41 |
+| Sensore del film (`pin_film`) | 42 |
+| LED di identificazione (facoltativo) (`pin_led`) | 48 |
+| Indirizzamento ingresso / uscita (`auto_address`) (`pin_chain_in` / `pin_chain_out`) | 47 / 38 |
+| Segnale del servo (al posto del motore passo-passo) (`pin_servo`) | 5 |
+
 ## 4. Arresto fisico
 
 - **Pulsante di arresto facoltativo, spento di fabbrica.** `stop_input = nc` e `stop_pin = <GPIO>` (di fabbrica `off` e `-1`). Collegare un contatto normalmente chiuso (NC) tra quel pin e GND; il pin richiede un pull-up (3,3 V). Anello chiuso: il nodo lavora. Pulsante premuto, filo rotto o connettore staccato: il nodo si ferma.

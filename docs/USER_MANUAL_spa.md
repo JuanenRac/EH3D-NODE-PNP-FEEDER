@@ -22,7 +22,7 @@ Con `auto_address` otra línea va de alimentador a alimentador (solo simulada; p
 
 ## Puesta en marcha
 
-No hay nada que grabar. Lo que puede ejecutarse hoy es la lógica con su simulador, en un ordenador con compilador C++17 y CMake 3.16 o posterior:
+El firmware se puede grabar en una placa como dice la [guía de cableado y grabación](WIRING_AND_FLASHING_spa.md); nunca se ha ejecutado en ninguna. Lo que sí se ha ejecutado es la lógica con su simulador, en un ordenador con compilador C++17 y CMake 3.16 o posterior:
 
 ```text
 cmake -S tests -B build/host
@@ -37,11 +37,11 @@ ctest --test-dir build/host --output-on-failure
 
 ## Panel web
 
-Este nodo no tiene panel web ni pantalla.
+El firmware tiene un panel web en el puerto 80 (HTTPS en el 443), en ocho idiomas: primera puesta en marcha, usuarios, red, actualización firmada y la parte de máquina (página Sistema). No hay pantalla. Nunca se ha ejecutado en una placa.
 
 ## Interfaces
 
-Estas peticiones las responde la lógica del nodo en el simulador; ningún programa servidor ni firmware las sirve aún. Una línea JSON por respuesta; token como `Authorization: Bearer`. CONTRACT.md lista todos los campos.
+Estas peticiones las responde la lógica del nodo: en el simulador y en la parte de máquina del firmware, en el puerto 8080 (`port`), que nunca se ha ejecutado en una placa. Ningún programa servidor las usa aún. Una línea JSON por respuesta; token como `Authorization: Bearer`. CONTRACT.md lista todos los campos.
 
 | Petición | Significado |
 |---|---|
@@ -69,10 +69,10 @@ En `feeder.cfg`; un valor erróneo se informa y queda el valor por defecto.
 | Clave | Por defecto | Significado |
 |---|---|---|
 | `token` | — | Token de acceso. |
-| `port` | `80` | Puerto HTTP. |
+| `port` | `8080` | Puerto de las órdenes de la máquina (80 y 443 son del panel). |
 | `slots` | `8` | 1 a 32. |
 | `pitch_mm` | `4` | Paso por defecto, mm. |
-| `actuator / steps_per_mm` | `stepper / 80` | `stepper` o `servo` (el servo solo se calcula). |
+| `actuator / steps_per_mm` | `stepper / 80` | `stepper` o `servo` (el servo se mueve a golpes; nunca probado en una placa). |
 | `motion_mm_per_s` | `20` | Velocidad de la cinta. |
 | `pocket_check / film_check` | `1 / 1` | Comprobar alveolo y film. |
 | `tension_min / tension_max` | `200 / 800` | Banda de tensión, unidades del sensor. |

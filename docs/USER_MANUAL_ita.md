@@ -22,7 +22,7 @@ Con `auto_address` un'altra linea va da alimentatore ad alimentatore (solo simul
 
 ## Prima configurazione
 
-Non c'è nulla da scrivere. Oggi si può eseguire la logica con il suo simulatore, su un computer con compilatore C++17 e CMake 3.16 o successivo:
+Il firmware si può scrivere su una scheda come dice la [guida a cablaggio e scrittura](WIRING_AND_FLASHING_ita.md); non è mai stato eseguito su nessuna. Ciò che è stato eseguito è la logica con il suo simulatore, su un computer con compilatore C++17 e CMake 3.16 o successivo:
 
 ```text
 cmake -S tests -B build/host
@@ -37,11 +37,11 @@ ctest --test-dir build/host --output-on-failure
 
 ## Pannello web
 
-Questo nodo non ha pannello web né schermo.
+Il firmware ha un pannello web sulla porta 80 (HTTPS sulla 443), in otto lingue: prima configurazione, utenti, rete, aggiornamento firmato e la parte macchina (pagina Sistema). Non c'è schermo. Mai eseguito su una scheda.
 
 ## Interfacce
 
-A queste richieste risponde la logica del nodo nel simulatore; nessun programma server né firmware le serve ancora. Una riga JSON per risposta; token come `Authorization: Bearer`. CONTRACT.md elenca tutti i campi.
+A queste richieste risponde la logica del nodo: nel simulatore e nella parte macchina del firmware, sulla porta 8080 (`port`), che non è mai stata eseguita su una scheda. Nessun programma server le usa ancora. Una riga JSON per risposta; token come `Authorization: Bearer`. CONTRACT.md elenca tutti i campi.
 
 | Richiesta | Significato |
 |---|---|
@@ -69,10 +69,10 @@ In `feeder.cfg`; un valore errato è segnalato e resta il predefinito.
 | Chiave | Predefinito | Significato |
 |---|---|---|
 | `token` | — | Token di accesso. |
-| `port` | `80` | Porta HTTP. |
+| `port` | `8080` | Porta degli ordini della macchina (80 e 443 sono del pannello). |
 | `slots` | `8` | Da 1 a 32. |
 | `pitch_mm` | `4` | Passo predefinito, mm. |
-| `actuator / steps_per_mm` | `stepper / 80` | `stepper` o `servo` (servo solo calcolato). |
+| `actuator / steps_per_mm` | `stepper / 80` | `stepper` o `servo` (un servo si muove a colpi; mai provato su una scheda). |
 | `motion_mm_per_s` | `20` | Velocità del nastro. |
 | `pocket_check / film_check` | `1 / 1` | Controllare tasca e film. |
 | `tension_min / tension_max` | `200 / 800` | Banda di tensione, unità del sensore. |

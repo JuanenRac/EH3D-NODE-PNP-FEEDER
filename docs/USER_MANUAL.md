@@ -22,7 +22,7 @@ With `auto_address` a further line runs from feeder to feeder (simulated only; p
 
 ## First setup
 
-There is nothing to flash. What can be run today is the logic with its simulator, on a computer with a C++17 compiler and CMake 3.16 or newer:
+The firmware can be written to a board as the [wiring and flashing guide](WIRING_AND_FLASHING.md) says; it has never been run on one. What has been run is the logic with its simulator, on a computer with a C++17 compiler and CMake 3.16 or newer:
 
 ```text
 cmake -S tests -B build/host
@@ -37,11 +37,11 @@ ctest --test-dir build/host --output-on-failure
 
 ## Web panel
 
-There is no web panel and no screen for this node.
+The firmware has a web panel on port 80 (HTTPS on 443), in eight languages: first set-up, users, network, signed update and the machine part (System page). There is no screen. Never run on a board.
 
 ## Interfaces
 
-These requests are answered by the node logic in the simulator; no server program or firmware serves them yet. One line of JSON per answer; token as `Authorization: Bearer`. CONTRACT.md lists every field.
+These requests are answered by the node logic: in the simulator, and in the machine part of the firmware on port 8080 (`port`), which has never run on a board. No server program uses them yet. One line of JSON per answer; token as `Authorization: Bearer`. CONTRACT.md lists every field.
 
 | Request | Meaning |
 |---|---|
@@ -69,10 +69,10 @@ In `feeder.cfg`; a wrong value is reported and the default stays.
 | Key | Default | Meaning |
 |---|---|---|
 | `token` | — | Access token. |
-| `port` | `80` | HTTP port. |
+| `port` | `8080` | Port of the orders of the machine (80 and 443 are the panel's). |
 | `slots` | `8` | 1 to 32. |
 | `pitch_mm` | `4` | Default pitch, mm. |
-| `actuator / steps_per_mm` | `stepper / 80` | `stepper` or `servo` (servo is only computed). |
+| `actuator / steps_per_mm` | `stepper / 80` | `stepper` or `servo` (a servo moves in strokes; never tried on a board). |
 | `motion_mm_per_s` | `20` | Tape speed. |
 | `pocket_check / film_check` | `1 / 1` | Check pocket and film. |
 | `tension_min / tension_max` | `200 / 800` | Tension band, sensor units. |

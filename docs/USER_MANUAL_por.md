@@ -22,7 +22,7 @@ Com `auto_address` há outra linha de alimentador para alimentador (só simulada
 
 ## Primeira configuração
 
-Não há nada para gravar. O que se pode executar hoje é a lógica com o seu simulador, num computador com compilador C++17 e CMake 3.16 ou superior:
+O firmware pode ser gravado numa placa como diz o [guia de cablagem e gravação](WIRING_AND_FLASHING_por.md); nunca foi executado em nenhuma. O que se executou foi a lógica com o seu simulador, num computador com compilador C++17 e CMake 3.16 ou superior:
 
 ```text
 cmake -S tests -B build/host
@@ -37,11 +37,11 @@ ctest --test-dir build/host --output-on-failure
 
 ## Painel web
 
-Este nó não tem painel web nem ecrã.
+O firmware tem um painel web na porta 80 (HTTPS na 443), em oito línguas: primeira configuração, utilizadores, rede, atualização assinada e a parte da máquina (página Sistema). Não há ecrã. Nunca executado numa placa.
 
 ## Interfaces
 
-Estes pedidos são respondidos pela lógica do nó no simulador; nenhum programa servidor nem firmware os serve ainda. Uma linha JSON por resposta; token como `Authorization: Bearer`. CONTRACT.md lista todos os campos.
+Estes pedidos são respondidos pela lógica do nó: no simulador e na parte da máquina do firmware, na porta 8080 (`port`), que nunca foi executada numa placa. Nenhum programa servidor os usa ainda. Uma linha JSON por resposta; token como `Authorization: Bearer`. CONTRACT.md lista todos os campos.
 
 | Pedido | Significado |
 |---|---|
@@ -69,10 +69,10 @@ Em `feeder.cfg`; um valor errado é comunicado e fica a predefinição.
 | Chave | Predefinição | Significado |
 |---|---|---|
 | `token` | — | Token de acesso. |
-| `port` | `80` | Porta HTTP. |
+| `port` | `8080` | Porta das ordens da máquina (80 e 443 são do painel). |
 | `slots` | `8` | 1 a 32. |
 | `pitch_mm` | `4` | Passo predefinido, mm. |
-| `actuator / steps_per_mm` | `stepper / 80` | `stepper` ou `servo` (o servo só é calculado). |
+| `actuator / steps_per_mm` | `stepper / 80` | `stepper` ou `servo` (um servo move-se por golpes; nunca experimentado numa placa). |
 | `motion_mm_per_s` | `20` | Velocidade da fita. |
 | `pocket_check / film_check` | `1 / 1` | Verificar alvéolo e película. |
 | `tension_min / tension_max` | `200 / 800` | Banda de tensão, unidades do sensor. |

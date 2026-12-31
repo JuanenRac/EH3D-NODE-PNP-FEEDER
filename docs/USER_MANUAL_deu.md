@@ -22,7 +22,7 @@ Mit `auto_address` führt eine weitere Leitung von Zuführer zu Zuführer (nur s
 
 ## Erste Einrichtung
 
-Es gibt nichts zu flashen. Heute läuft die Logik mit ihrem Simulator auf einem Rechner mit C++17-Compiler und CMake ab 3.16:
+Die Firmware lässt sich nach der [Anleitung zu Verdrahtung und Flashen](WIRING_AND_FLASHING_deu.md) auf eine Platine schreiben; sie ist noch nie auf einer gelaufen. Gelaufen ist die Logik mit ihrem Simulator, auf einem Rechner mit C++17-Compiler und CMake ab 3.16:
 
 ```text
 cmake -S tests -B build/host
@@ -37,11 +37,11 @@ ctest --test-dir build/host --output-on-failure
 
 ## Web-Oberfläche
 
-Dieser Knoten hat weder Web-Oberfläche noch Bildschirm.
+Die Firmware hat eine Web-Oberfläche auf Port 80 (HTTPS auf 443) in acht Sprachen: Ersteinrichtung, Benutzer, Netzwerk, signiertes Update und der Maschinenteil (Seite System). Einen Bildschirm gibt es nicht. Nie auf einer Platine gelaufen.
 
 ## Schnittstellen
 
-Diese Anfragen beantwortet die Knotenlogik im Simulator; weder Serverprogramm noch Firmware bieten sie bisher an. Eine JSON-Zeile je Antwort; Token als `Authorization: Bearer`. CONTRACT.md führt alle Felder auf.
+Diese Anfragen beantwortet die Knotenlogik: im Simulator und im Maschinenteil der Firmware auf Port 8080 (`port`), der nie auf einer Platine gelaufen ist. Noch nutzt sie kein Serverprogramm. Eine JSON-Zeile je Antwort; Token als `Authorization: Bearer`. CONTRACT.md führt alle Felder auf.
 
 | Anfrage | Bedeutung |
 |---|---|
@@ -69,10 +69,10 @@ In `feeder.cfg`; ein falscher Wert wird gemeldet, die Vorgabe bleibt.
 | Schlüssel | Vorgabe | Bedeutung |
 |---|---|---|
 | `token` | — | Zugriffstoken. |
-| `port` | `80` | HTTP-Port. |
+| `port` | `8080` | Port der Maschinenbefehle (80 und 443 gehören der Oberfläche). |
 | `slots` | `8` | 1 bis 32. |
 | `pitch_mm` | `4` | Vorgabeschritt, mm. |
-| `actuator / steps_per_mm` | `stepper / 80` | `stepper` oder `servo` (Servo nur berechnet). |
+| `actuator / steps_per_mm` | `stepper / 80` | `stepper` oder `servo` (ein Servo fährt in Hüben; nie auf einer Platine erprobt). |
 | `motion_mm_per_s` | `20` | Gurtgeschwindigkeit. |
 | `pocket_check / film_check` | `1 / 1` | Tasche und Folie prüfen. |
 | `tension_min / tension_max` | `200 / 800` | Spannungsband, Sensoreinheiten. |

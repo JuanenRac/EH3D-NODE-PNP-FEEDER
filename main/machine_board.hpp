@@ -3,7 +3,7 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
-// The machine part on the ESP32-S3: the pins of core/head_machine.hpp on the chip and the port of the machine. Nothing here has run on a board.
+// The machine part on the ESP32-S3: the pins of core/feeder_machine.hpp on the chip and the port of the machine. Nothing here has run on a board.
 #pragma once
 
 #include "core/node_config.hpp"
