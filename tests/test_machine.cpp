@@ -510,4 +510,31 @@ TEST(a_node_that_starts_or_is_about_to_restart_stops_the_chain) {
     CHECK(board.feeders[0].state() == State::Idle);
 }
 
+TEST(a_controller_of_can_that_went_off_the_bus_is_brought_back) {
+    FeederRig r("role = feeder\nbus = can\nfeeder_address = 3\nslots = 3\npin_can_tx = 4\npin_can_rx = 5\n"
+                "pin_step = 7\npin_dir = 8\npin_motor_enable = 15\npin_motor_diag = 16\npin_tension = 1\npin_tape = 17\npin_pocket = 18\npin_film = 21\n");
+    r.board.can_off = true;
+    r.run(2);
+    CHECK((r.board.can_recoveries) == (1));
+    CHECK(!r.board.can_off);
+
+    TwinBoard board;
+    const MachineSetup setup = load_machine("bus = can\npin_can_tx = 4\npin_can_rx = 5\nslots = 1\n", kToken);
+    CHECK(setup.ok());
+    begin_chain(board, setup);
+    NodeMachine machine(board, setup);
+    machine.begin();
+    board.can_off = true;
+    board.can_recovers = false;
+    for (int i = 0; i < 100; ++i) machine.run_once();  // about a second off the bus
+    CHECK(board.can_recoveries >= 2 && board.can_recoveries <= 5);  // the wait grows: not once a turn
+    board.can_recovers = true;
+    for (int i = 0; i < 200; ++i) machine.run_once();
+    CHECK(!board.can_off);
+    board.requests.push_back(post("GET /api/status"));
+    machine.run_once();
+    CHECK(board.answers.back().find("\"bus_recoveries\":0") == std::string::npos);
+    CHECK(board.answers.back().find("\"bus_recoveries\":") != std::string::npos);
+}
+
 int main() { return check::run_all("machine"); }

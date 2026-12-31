@@ -61,6 +61,7 @@ struct LinkStats {
     unsigned long late = 0;               // an answer that came after the reply timeout
     unsigned long wire_frames = 0;        // frames on the wire: CAN frames, or I2C and RS-485 transfers
     unsigned long reassembly_errors = 0;  // CAN pieces that did not make a whole frame
+    unsigned long recoveries = 0;         // times the controller of CAN was asked to come back from a bus-off
 };
 
 /// The other end of the bus: the feeders.

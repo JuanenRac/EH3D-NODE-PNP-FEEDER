@@ -175,7 +175,14 @@ public:
   }
   bool can_bus_off() override {
     twai_status_info_t status{};
-    return twai_get_status_info(&status) != ESP_OK || status.state == TWAI_STATE_BUS_OFF;
+    return twai_get_status_info(&status) != ESP_OK || status.state != TWAI_STATE_RUNNING;
+  }
+  // After a bus-off the controller is asked to recover; when that is over it is stopped, and has to be started again.
+  void can_recover() override {
+    twai_status_info_t status{};
+    if (twai_get_status_info(&status) != ESP_OK) return;
+    if (status.state == TWAI_STATE_BUS_OFF) twai_initiate_recovery();
+    else if (status.state == TWAI_STATE_STOPPED) twai_start();
   }
 
   void setup_open_drain(int pin) override {

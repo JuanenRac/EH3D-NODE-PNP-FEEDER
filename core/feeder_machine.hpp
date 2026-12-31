@@ -241,7 +241,8 @@ public:
     virtual bool can_begin(int tx_pin, int rx_pin, int bitrate) = 0;
     virtual bool can_transmit(const CanFrame& frame) = 0;
     virtual bool can_receive(CanFrame& frame, std::uint32_t wait_ms) = 0;
-    virtual bool can_bus_off() = 0;
+    virtual bool can_bus_off() = 0;  // true whenever the controller is not running
+    virtual void can_recover() = 0;  // one step of the way back: start the recovery, or start the controller once it is over
     /// A pin that only pulls its line low: write_digital(pin, true) releases the line, read_digital gives the level of the line.
     virtual void setup_open_drain(int pin) = 0;
     /// The I2C controller as a slave on a 7-bit address, also hearing the general call when asked.
@@ -373,6 +374,34 @@ inline bool begin_chain(BoardPort& board, const MachineSetup& m) {
     return true;
 }
 
+/// Brings the controller of CAN back after a bus-off, waiting twice as long after each try that was not enough (100 ms up to 10 s).
+class CanRecovery {
+public:
+    /// True in the turn in which the bus is found running again.
+    bool turn(BoardPort& board) {
+        const std::uint32_t now = board.now_ms();
+        if (!board.can_bus_off()) {
+            const bool back = off_;
+            off_ = false;
+            if (now - last_ > 10000u) wait_ms_ = 0;  // it has held: the next loss starts short again
+            return back;
+        }
+        off_ = true;
+        if (now - last_ < wait_ms_) return false;
+        last_ = now;
+        ++count_;
+        wait_ms_ = wait_ms_ == 0 ? 100u : std::min<std::uint32_t>(wait_ms_ * 2u, 10000u);
+        board.can_recover();
+        return false;
+    }
+    unsigned long count() const { return count_; }
+
+private:
+    bool off_ = false;
+    std::uint32_t last_ = 0, wait_ms_ = 0;
+    unsigned long count_ = 0;
+};
+
 // ----------------------------------------------------------------------------- the node at the head of the chain
 
 /// The node of core/ over the pins of a board. Make it only from a MachineSetup that is ok() and after begin_chain.
@@ -394,6 +423,7 @@ public:
 
     /// One turn of the loop of the firmware: what arrived is answered, the watches run, then 10 ms pass.
     void run_once() {
+        if (setup_.feeder.bus == BusKind::Can && recovery_.turn(board_)) node_.bus_back();
         serve_pending();
         node_.tick();
         board_.sleep_ms(10);
@@ -436,6 +466,11 @@ public:
     std::uint32_t now_ms() const override { return board_.now_ms(); }
     void listen() override { serve_pending(); }
     bool read_stop_level(int pin) override { return board_.read_digital(pin); }
+    LinkStats link_stats() const override {
+        LinkStats stats;
+        stats.recoveries = recovery_.count();
+        return stats;
+    }
 
 private:
     std::vector<std::uint8_t> exchange_i2c(const std::vector<std::uint8_t>& request, std::uint32_t start, std::uint32_t timeout_ms) {
@@ -461,6 +496,7 @@ private:
     CanDriver can_;
     PinI2c i2c_pins_;
     I2cDriver i2c_;
+    CanRecovery recovery_;
     Node node_;
 };
 
@@ -502,6 +538,7 @@ public:
     void run_once() {
         const MachinePins& p = setup_.pins;
         if (p.chain_in >= 0) unit_.set_chain_in(board_.read_digital(p.chain_in));
+        if (setup_.feeder.bus == BusKind::Can) recovery_.turn(board_);
         hear();
         const std::uint32_t now = board_.now_ms();
         const std::uint32_t passed = std::min<std::uint32_t>(now - last_, kMaxTickMs);
@@ -675,6 +712,7 @@ private:
     Unit unit_;
     Decoder decoder_;
     CanReassembler gathered_;
+    CanRecovery recovery_;
     std::uint32_t last_ = 0;
     double pending_mm_ = 0;
     bool forward_ = true;

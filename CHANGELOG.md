@@ -12,6 +12,7 @@ All notable changes to this project are documented here.
 - **A tension sensor that cannot be read stops the feeder** (`FDR-T03`) instead of keeping the value of fabrication.
 - **A restart stops the machine first:** every restart made on purpose stops the chain and the motor, the periodic one waits for a move to end, and a node that starts sends a stop before anything else.
 - **The part of a step left over after an advance is kept for the next one**, so a number of steps per millimetre that is not whole no longer drifts.
+- **The CAN bus comes back after a bus-off:** the controller is asked to recover, with a growing wait, the node looks for its feeders again and counts the tries (`bus_recoveries`).
 
 None of this has run on a board.
 

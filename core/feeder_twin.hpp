@@ -35,6 +35,8 @@ public:
     std::vector<std::string> requests, answers;
     std::uint32_t source = 0xC0A80001;
     bool can_off = false;
+    bool can_recovers = true;  // whether asking the controller to come back is enough
+    int can_recoveries = 0;
     // I2C: as the node, the test names the two pins and the feeders sit at i2c_base + address - 1; as a feeder, the test writes i2c_arriving and reads i2c_given
     int i2c_sda_pin = -1, i2c_scl_pin = -1, i2c_base = 16;
     bool i2c_hold_clock = false;  // somebody holds SCL low
@@ -115,6 +117,10 @@ public:
         return true;
     }
     bool can_bus_off() override { return can_off; }
+    void can_recover() override {
+        ++can_recoveries;
+        if (can_recovers) can_off = false;
+    }
     void setup_open_drain(int pin) override { outputs[pin] = true; }
     bool i2c_slave_begin(int, int, int address, bool general_call) override {
         slave_address = address;

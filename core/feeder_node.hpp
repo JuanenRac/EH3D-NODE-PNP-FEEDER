@@ -192,6 +192,12 @@ public:
         return r;
     }
 
+    /// The bus is back after being lost: whatever a feeder was doing ends, and the chain is looked for again.
+    void bus_back() {
+        ctrl_.broadcast(kCmdStop);
+        if (!moving_) ctrl_.discover();
+    }
+
     /// At power-up: look for the feeders and start the watch over the server.
     void start() {
         ctrl_.broadcast(kCmdStop);  // the node restarted: whatever a feeder was doing for it ends now, before any greeting renews its watch
@@ -358,6 +364,7 @@ public:
         w.field("bus_exchanges", static_cast<long long>(ctrl_.exchanges())).field("bus_retries", static_cast<long long>(ctrl_.retries()));
         w.field("bus_errors", static_cast<long long>(ctrl_.bus_errors()));
         const LinkStats link = bus_.link_stats();
+        w.field("bus_recoveries", static_cast<long long>(link.recoveries));
         w.field("bus", bus_text(cfg_.bus)).field("bus_busy", static_cast<long long>(link.busy)).field("bus_collisions", static_cast<long long>(link.collisions));
         w.field("uptime_s", static_cast<long long>((bus_.now_ms() - started_) / 1000u));
         w.field("selfcheck", verdict).field("selfcheck_codes", joined);

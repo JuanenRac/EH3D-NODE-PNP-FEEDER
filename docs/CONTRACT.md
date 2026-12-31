@@ -16,6 +16,7 @@ Always answered, with or without the token. One line of JSON.
 | `version` | text | the version of the firmware |
 | `slots` | number | the slots of the chain, from the settings |
 | `online` | number | the slots that answered the last time they were asked |
+| `bus_recoveries` | number | times the controller of CAN was asked to come back from a bus-off (0 on the other buses) |
 | `safe` | bool | the node is in its safe state: it stopped the chain because the server was not heard, and moves nothing until a person acknowledges |
 | `safe_reason` | text | `server_lost`, `stop_input`, or `none` |
 | `stop_input` | text | the setting of the stop button: `off` or `nc` |
