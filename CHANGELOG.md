@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.1.0] - I2C and servo feeders, off by default
+
 ### Security
 
 - **Panel passwords are hashed with more rounds:** PBKDF2 goes from 10000 to 20000 rounds for a user made or a password changed from now on, and each stored user says its own number, so passwords stored before still open (change one to re-hash it). The check no longer holds up the reading of the settings. A password changed by this version does not open on an older image. The time of a login has never been measured: never run on a board.
