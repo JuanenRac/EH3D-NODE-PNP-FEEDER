@@ -100,6 +100,42 @@ TEST(the_rescue_network_takes_the_key_of_the_own_network_when_there_is_one) {
     CHECK(rescue.ap.password == "sample-passphrase");
 }
 
+TEST(a_password_hash_keeps_its_rounds_and_one_of_an_earlier_version_still_opens) {
+    using namespace eh3d::auth;
+    unsigned used = 0;   // the rounds the last hash was asked for
+    const auto hasher = [&used](std::string_view password, std::string_view salt, auto... rounds) {
+        used = (0u + ... + rounds);
+        return std::string(password) + "/" + std::string(salt) + "/" + std::to_string(used);
+    };
+    UserStore store;
+    CHECK(store.add("boss", "sample-passphrase", Role::kAdmin, "aa", hasher) == Result::kOk);
+    CHECK(used == 20000);
+    CHECK(store.to_json().find("\"rounds\":20000") != std::string::npos);
+
+    // what an earlier version stored says no rounds: it is checked with the 10000 it was made with
+    UserStore old;
+    CHECK(old.from_json(R"({"users":[{"name":"boss","role":"admin","salt":"aa","hash":"sample-passphrase/aa/10000"}]})"));
+    Role role = Role::kViewer;
+    CHECK(old.verify("boss", "sample-passphrase", hasher, role));
+    CHECK(role == Role::kAdmin);
+    used = 0;
+    CHECK(!old.verify("nobody", "sample-passphrase", hasher, role));
+    CHECK(used == 10000);   // an unknown name costs what a known one does
+    CHECK(old.set_password("boss", "sample-passphrase", "bb", hasher) == Result::kOk);
+    CHECK(used == 20000);
+    UserStore again;
+    CHECK(again.from_json(old.to_json()));
+    used = 0;
+    CHECK(again.verify("boss", "sample-passphrase", hasher, role));
+    CHECK(used == 20000);
+
+    // a number of rounds that is weaker, endless or not a whole number is a damaged list
+    for (const char* rounds : {"9999", "100001", "20000.5", "\"20000\"", "-1"}) {
+        UserStore bad;
+        CHECK(!bad.from_json(std::string(R"({"users":[{"name":"boss","role":"admin","salt":"aa","hash":"bb","rounds":)") + rounds + "}]}"));
+    }
+}
+
 TEST(a_packet_from_the_usb_cable_gives_the_network_only_when_it_is_whole_and_right) {
     const std::vector<std::uint8_t> bytes = improv::packet(improv::Type::kRpc, wifi_rpc("workshop", "sample-passphrase"));
     improv::Parser parser;

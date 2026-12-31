@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Security
 
+- **Panel passwords are hashed with more rounds:** PBKDF2 goes from 10000 to 20000 rounds for a user made or a password changed from now on, and each stored user says its own number, so passwords stored before still open (change one to re-hash it). The check no longer holds up the reading of the settings. A password changed by this version does not open on an older image. The time of a login has never been measured: never run on a board.
 - **The node's own network is no longer keyed with the set-up code:** the first set-up takes a password of 12 characters or more for it (`ap_password`, optional), and without one the node makes a random one of 16 and shows it once, in the panel and on the USB console; the rescue network uses that password too. A node already set up keeps its password: change it in the panel if it is still the set-up code. Never run on a board.
 
 ### Added
