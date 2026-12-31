@@ -28,7 +28,6 @@ constexpr char kNamespace[] = "eh3d";
 constexpr char kSettingsKey[] = "config";
 constexpr char kUsersKey[] = "users";
 constexpr char kSetupCodeKey[] = "setup_code";
-constexpr unsigned kHashIterations = 10000;
 
 std::mutex g_lock;
 config::Settings g_settings;
@@ -37,11 +36,11 @@ auth::UserStore g_users;
 std::string g_setup_code;
 std::uint8_t g_mac[6]{};
 
-// PBKDF2-HMAC-SHA256, 10 000 rounds, 32 bytes, written as hexadecimal. The salt (text) is used as it is.
-std::string hash_password(std::string_view password, std::string_view salt) {
+// PBKDF2-HMAC-SHA256, 32 bytes, written as hexadecimal; the rounds are those stored with the user (auth.hpp). The salt (text) is used as it is.
+std::string hash_password(std::string_view password, std::string_view salt, unsigned rounds) {
   std::uint8_t out[32];
   const int rc = mbedtls_pkcs5_pbkdf2_hmac_ext(MBEDTLS_MD_SHA256, reinterpret_cast<const unsigned char*>(password.data()), password.size(),
-                                              reinterpret_cast<const unsigned char*>(salt.data()), salt.size(), kHashIterations, sizeof out, out);
+                                              reinterpret_cast<const unsigned char*>(salt.data()), salt.size(), rounds, sizeof out, out);
   if (rc != 0) return "";
   return auth::to_hex(out, sizeof out);
 }
@@ -180,8 +179,13 @@ auth::Result user_add(std::string_view name, std::string_view password, auth::Ro
 }
 
 bool user_verify(std::string_view name, std::string_view password, auth::Role& role) {
-  std::lock_guard<std::mutex> guard(g_lock);
-  return g_users.verify(name, password, hash_password, role);
+  // checked on a copy: the hash takes a while, and reading the settings must not wait for it
+  auth::UserStore users;
+  {
+    std::lock_guard<std::mutex> guard(g_lock);
+    users = g_users;
+  }
+  return users.verify(name, password, hash_password, role);
 }
 
 auth::Result user_set_password(std::string_view name, std::string_view password) {

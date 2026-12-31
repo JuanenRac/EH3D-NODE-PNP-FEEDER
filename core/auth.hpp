@@ -26,6 +26,9 @@ namespace eh3d::auth {
 enum class Role { kViewer, kAdmin };
 constexpr std::size_t kMaxUsers = 4;
 constexpr std::size_t kMinPassword = 8, kMaxPassword = 64;
+// The rounds of the password hash. They are stored with each user, so they can be changed without shutting anybody out. A user stored with no number was hashed with
+// kFirstHashRounds. The panel is one task: while it hashes it answers nothing else, so more rounds wait for a time measured on a board.
+constexpr unsigned kHashRounds = 20000, kFirstHashRounds = 10000, kMaxHashRounds = 100000;
 
 inline const char* to_text(Role role) { return role == Role::kAdmin ? "admin" : "viewer"; }
 
@@ -34,10 +37,11 @@ struct User {
   Role role = Role::kViewer;
   std::string salt;  // hexadecimal
   std::string hash;  // hexadecimal
+  unsigned rounds = kFirstHashRounds;
 };
 
-// Computes the stored hash of a password for a salt (both text); the same inputs always give the same output.
-using Hasher = std::function<std::string(std::string_view password, std::string_view salt)>;
+// Computes the stored hash of a password for a salt (both text) with a number of rounds; the same inputs always give the same output.
+using Hasher = std::function<std::string(std::string_view password, std::string_view salt, unsigned rounds)>;
 
 inline bool valid_user_name(std::string_view name) {
   if (name.size() < 3 || name.size() > 32) return false;
@@ -97,14 +101,15 @@ class UserStore {
     if (!valid_password(password)) return Result::kWeakPassword;
     if (find(name) != nullptr) return Result::kExists;
     if (users_.size() >= kMaxUsers) return Result::kTooMany;
-    users_.push_back({std::string(name), role, std::string(salt), hasher(password, salt)});
+    users_.push_back({std::string(name), role, std::string(salt), hasher(password, salt, kHashRounds), kHashRounds});
     return Result::kOk;
   }
   // The role of the user when the password is right.
   bool verify(std::string_view name, std::string_view password, const Hasher& hasher, Role& role) const {
     const User* user = find(name);
-    // An unknown name still costs one hash, so the answer time does not say which names exist.
-    const std::string computed = hasher(password, user != nullptr ? std::string_view(user->salt) : std::string_view("00000000000000000000000000000000"));
+    // An unknown name still costs one hash, with the rounds of a stored user, so the answer time does not say which names exist.
+    const unsigned rounds = user != nullptr ? user->rounds : users_.empty() ? kHashRounds : users_.front().rounds;
+    const std::string computed = hasher(password, user != nullptr ? std::string_view(user->salt) : std::string_view("00000000000000000000000000000000"), rounds);
     if (user == nullptr || !same_text(computed, user->hash)) return false;
     role = user->role;
     return true;
@@ -114,7 +119,8 @@ class UserStore {
     if (user == nullptr) return Result::kNotFound;
     if (!valid_password(password)) return Result::kWeakPassword;
     user->salt = std::string(salt);
-    user->hash = hasher(password, salt);
+    user->hash = hasher(password, salt, kHashRounds);
+    user->rounds = kHashRounds;
     return Result::kOk;
   }
   Result set_role(std::string_view name, Role role) {
@@ -137,7 +143,7 @@ class UserStore {
   std::string to_json() const {
     json::Writer w;
     w.begin_object().key("users").begin_array();
-    for (const User& user : users_) w.begin_object().field("name", user.name).field("role", to_text(user.role)).field("salt", user.salt).field("hash", user.hash).end_object();
+    for (const User& user : users_) w.begin_object().field("name", user.name).field("role", to_text(user.role)).field("salt", user.salt).field("hash", user.hash).field("rounds", user.rounds).end_object();
     w.end_array().end_object();
     return w.str();
   }
@@ -155,6 +161,12 @@ class UserStore {
       user.hash = item.string_or("hash", "");
       if (!valid_user_name(user.name) || (role != "admin" && role != "viewer") || user.salt.empty() || user.hash.empty() || find_in(loaded, user.name)) return false;
       user.role = role == "admin" ? Role::kAdmin : Role::kViewer;
+      if (const json::Value* rounds = item.get("rounds")) {
+        // fewer than the first ones would weaken the hash and too many would hang the panel: both are a damaged list
+        if (!rounds->is_number() || !(rounds->number >= kFirstHashRounds && rounds->number <= kMaxHashRounds)) return false;
+        user.rounds = static_cast<unsigned>(rounds->number);
+        if (static_cast<double>(user.rounds) != rounds->number) return false;
+      }
       loaded.push_back(std::move(user));
     }
     users_ = std::move(loaded);
