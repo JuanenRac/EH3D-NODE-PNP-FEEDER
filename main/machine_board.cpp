@@ -4,7 +4,8 @@
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
 // The BoardPort of core/feeder_machine.hpp on the ESP32-S3: GPIO for the motor and the sensors, the first converter for the tension, UART2 for RS-485, the TWAI controller for
-// CAN, UART1 for the driver of the motor and one TCP port for the orders. Nothing here has run on a board.
+// CAN, two open-drain pins (node) or the I2C slave controller (feeder) for I2C, the LED PWM
+// for a servo, UART1 for the driver of the motor and one TCP port for the orders. Nothing here has run on a board.
 #include "machine_board.hpp"
 
 #include <cstring>
@@ -12,13 +13,17 @@
 
 extern "C" {
 #include "driver/gpio.h"
+#include "driver/i2c_slave.h"
+#include "driver/ledc.h"
 #include "driver/twai.h"
 #include "driver/uart.h"
 #include "esp_adc/adc_oneshot.h"
+#include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_rom_sys.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
 #include "freertos/task.h"
 #include "lwip/sockets.h"
 }
@@ -33,6 +38,25 @@ namespace {
 constexpr char kTag[] = "machine";
 constexpr uart_port_t kChainUart = UART_NUM_2;
 constexpr uart_port_t kDriverUart = UART_NUM_1;
+constexpr ledc_timer_t kServoTimer = LEDC_TIMER_0;
+constexpr ledc_channel_t kServoChannel = LEDC_CHANNEL_0;
+constexpr std::uint32_t kServoFullDuty = 1u << 14;
+constexpr std::uint32_t kServoPeriodUs = 20000;
+
+// One write of the I2C master, as the interrupt hands it to the task. A frame of the chain is shorter.
+struct I2cChunk {
+  std::uint8_t length;
+  std::uint8_t data[64];
+};
+
+IRAM_ATTR bool i2c_received(i2c_slave_dev_handle_t, const i2c_slave_rx_done_event_data_t* event, void* queue) {
+  I2cChunk chunk{};
+  chunk.length = static_cast<std::uint8_t>(event->length < sizeof chunk.data ? event->length : sizeof chunk.data);
+  std::memcpy(chunk.data, event->buffer, chunk.length);
+  BaseType_t woken = pdFALSE;
+  xQueueSendFromISR(static_cast<QueueHandle_t>(queue), &chunk, &woken);
+  return woken == pdTRUE;
+}
 
 class EspBoard : public pnp_feeder::BoardPort {
 public:
@@ -152,6 +176,67 @@ public:
     return twai_get_status_info(&status) != ESP_OK || status.state == TWAI_STATE_BUS_OFF;
   }
 
+  void setup_open_drain(int pin) override {
+    const gpio_num_t gpio = static_cast<gpio_num_t>(pin);
+    gpio_reset_pin(gpio);
+    gpio_set_level(gpio, 1);
+    gpio_set_direction(gpio, GPIO_MODE_INPUT_OUTPUT_OD);
+    gpio_set_pull_mode(gpio, GPIO_FLOATING);  // the pull-up resistors are on the bus
+  }
+
+  bool i2c_slave_begin(int sda_pin, int scl_pin, int address, bool general_call) override {
+    i2c_queue_ = xQueueCreate(4, sizeof(I2cChunk));
+    if (i2c_queue_ == nullptr) return false;
+    i2c_slave_config_t config{};
+    config.i2c_port = I2C_NUM_0;
+    config.sda_io_num = static_cast<gpio_num_t>(sda_pin);
+    config.scl_io_num = static_cast<gpio_num_t>(scl_pin);
+    config.clk_source = I2C_CLK_SRC_DEFAULT;
+    config.send_buf_depth = 256;
+    config.receive_buf_depth = 256;
+    config.slave_addr = static_cast<std::uint16_t>(address);
+    config.addr_bit_len = I2C_ADDR_BIT_LEN_7;
+    config.flags.broadcast_en = general_call ? 1 : 0;
+    if (i2c_new_slave_device(&config, &i2c_slave_) != ESP_OK) return false;
+    i2c_slave_event_callbacks_t callbacks{};
+    callbacks.on_receive = i2c_received;
+    return i2c_slave_register_event_callbacks(i2c_slave_, &callbacks, i2c_queue_) == ESP_OK;
+  }
+  std::vector<std::uint8_t> i2c_slave_take(std::uint32_t wait_ms) override {
+    std::vector<std::uint8_t> bytes;
+    I2cChunk chunk{};
+    TickType_t wait = wait_ms == 0 ? 0 : (pdMS_TO_TICKS(wait_ms) > 0 ? pdMS_TO_TICKS(wait_ms) : 1);
+    for (int i = 0; i < 4 && xQueueReceive(i2c_queue_, &chunk, wait) == pdTRUE; ++i) {
+      bytes.insert(bytes.end(), chunk.data, chunk.data + chunk.length);
+      wait = 0;
+    }
+    return bytes;
+  }
+  void i2c_slave_give(const std::vector<std::uint8_t>& bytes) override {
+    std::uint32_t written = 0;
+    i2c_slave_write(i2c_slave_, bytes.data(), bytes.size(), &written, 5);
+  }
+
+  bool servo_begin(int pin) override {
+    ledc_timer_config_t timer{};
+    timer.speed_mode = LEDC_LOW_SPEED_MODE;
+    timer.duty_resolution = LEDC_TIMER_14_BIT;
+    timer.timer_num = kServoTimer;
+    timer.freq_hz = 50;
+    timer.clk_cfg = LEDC_AUTO_CLK;
+    ledc_channel_config_t channel{};
+    channel.gpio_num = pin;
+    channel.speed_mode = LEDC_LOW_SPEED_MODE;
+    channel.channel = kServoChannel;
+    channel.timer_sel = kServoTimer;
+    channel.duty = 0;
+    return ledc_timer_config(&timer) == ESP_OK && ledc_channel_config(&channel) == ESP_OK;
+  }
+  void servo_pulse(int, std::uint32_t pulse_us) override {
+    ledc_set_duty(LEDC_LOW_SPEED_MODE, kServoChannel, pulse_us * kServoFullDuty / kServoPeriodUs);
+    ledc_update_duty(LEDC_LOW_SPEED_MODE, kServoChannel);
+  }
+
   void serve(const std::function<std::string(const std::string&, std::uint32_t)>& answer) override {
     for (int handled = 0; handled < 4 && listener_ >= 0; ++handled) {
       sockaddr_in peer{};
@@ -207,6 +292,8 @@ private:
   int listener_ = -1;
   adc_oneshot_unit_handle_t adc_ = nullptr;
   unsigned adc_ready_ = 0;
+  QueueHandle_t i2c_queue_ = nullptr;
+  i2c_slave_dev_handle_t i2c_slave_ = nullptr;
 };
 
 struct Run {

@@ -77,9 +77,7 @@ TEST(a_reserved_pin_a_pin_named_twice_and_a_wrong_line_are_refused) {
     CHECK(refused("pin_rs485_tx = 19\npin_rs485_rx = 5\npin_rs485_de = 6\n", "pin_rs485_tx"));
     CHECK(refused("pin_rs485_tx = 4\npin_rs485_rx = 4\npin_rs485_de = 6\n", "pin_rs485_rx"));
     CHECK(refused(kWire + "nonsense\n", "config"));
-    CHECK(refused(kWire + "bus = i2c\n", "bus"));
     CHECK(refused(kWire + "port = 80\n", "port"));
-    CHECK(refused(kFeeder + "actuator = servo\n", "actuator"));
     CHECK(!load_machine(kWire, "short").ok());
 }
 
@@ -177,6 +175,149 @@ TEST(a_feeder_on_can_answers_on_its_own_identifier) {
     r.run(1);
     CHECK(!r.board.can_sent.empty());
     CHECK(r.board.can_sent[0].id == can_id_from(r.setup.feeder, 3));
+}
+
+const std::string kI2cNode = "bus = i2c\npin_i2c_sda = 4\npin_i2c_scl = 5\n";
+const std::string kSensors = "pin_tension = 1\npin_tape = 17\npin_pocket = 18\npin_film = 21\n";
+const std::string kServo = "role = feeder\nfeeder_address = 1\nslots = 1\nactuator = servo\npin_servo = 7\n" + kWire + kSensors;
+
+TEST(i2c_and_a_servo_need_their_pins_and_refuse_what_they_cannot_do) {
+    CHECK(load_machine(kI2cNode, kToken).ok());
+    CHECK(refused("bus = i2c\n", "pin_i2c_sda"));
+    CHECK(refused("bus = i2c\n", "pin_i2c_scl"));
+    CHECK(refused("bus = i2c\npin_i2c_sda = 4\npin_i2c_scl = 4\n", "pin_i2c_scl"));
+    CHECK(refused(kI2cNode + "role = feeder\nslots = 2\nfeeder_address = 3\n", "feeder_address"));
+    CHECK(load_machine(kServo, "").ok());
+    CHECK(refused("role = feeder\nactuator = servo\n" + kWire, "pin_servo"));
+    CHECK(refused(kServo + "retract_enabled = 1\n", "retract_enabled"));
+    CHECK(refused(kServo + "servo_pulse_min_us = 2000\nservo_pulse_max_us = 2000\n", "servo_pulse_min_us"));
+    CHECK(refused(kServo + "pin_tape = 7\n", "pin_tape"));
+}
+
+TEST(the_node_asks_its_feeders_over_the_two_lines_of_i2c) {
+    TwinBoard board;
+    board.i2c_sda_pin = 4;
+    board.i2c_scl_pin = 5;
+    const MachineSetup setup = load_machine(kI2cNode + "slots = 2\n", kToken);
+    CHECK(setup.ok());
+    board.feeders.emplace_back(UnitConfig::from(setup.feeder), static_cast<std::uint8_t>(1));
+    CHECK(begin_chain(board, setup));
+    NodeMachine machine(board, setup);
+    machine.begin();
+    CHECK(machine.node().controller().slot(1).online);
+    CHECK(!machine.node().controller().slot(2).online);
+    board.requests.push_back(post("POST /api/feeder/advance?slot=1"));
+    machine.run_once();
+    CHECK(board.answers[0].find("200 OK") != std::string::npos);
+    CHECK((board.feeders[0].advances_done()) == (1ul));
+    CHECK(board.outputs[4] && board.outputs[5]);  // both lines released
+    CHECK(!board.i2c_writes.empty());
+    CHECK((board.i2c_writes[0].first) == (16));
+}
+
+TEST(an_old_answer_that_waits_in_a_feeder_is_read_away) {
+    TwinBoard board;
+    board.i2c_sda_pin = 4;
+    board.i2c_scl_pin = 5;
+    const MachineSetup setup = load_machine(kI2cNode + "slots = 1\n", kToken);
+    board.feeders.emplace_back(UnitConfig::from(setup.feeder), static_cast<std::uint8_t>(1));
+    Frame old;
+    old.addr = kAddrNode; old.cmd = kCmdPing | kReplyFlag; old.seq = 200; old.payload = {0, 0, 0, 0, 0, 4};
+    board.i2c_answers[16] = encode(old);
+    begin_chain(board, setup);
+    NodeMachine machine(board, setup);
+    machine.begin();
+    CHECK(machine.node().controller().slot(1).online);
+    CHECK(board.i2c_answers[16].empty());
+}
+
+TEST(a_clock_held_low_on_i2c_is_given_up_and_writes_nothing) {
+    TwinBoard board;
+    board.i2c_sda_pin = 4;
+    board.i2c_scl_pin = 5;
+    board.i2c_hold_clock = true;
+    const MachineSetup setup = load_machine(kI2cNode + "slots = 1\n", kToken);
+    board.feeders.emplace_back(UnitConfig::from(setup.feeder), static_cast<std::uint8_t>(1));
+    begin_chain(board, setup);
+    NodeMachine machine(board, setup);
+    machine.begin();
+    CHECK(!machine.node().controller().slot(1).online);
+    CHECK(board.i2c_writes.empty());
+}
+
+TEST(a_feeder_on_i2c_takes_its_address_and_gives_its_answer_to_be_read) {
+    FeederRig r("role = feeder\nbus = i2c\nfeeder_address = 3\nslots = 3\npin_i2c_sda = 4\npin_i2c_scl = 5\npin_step = 7\npin_dir = 8\npin_motor_enable = 15\n" + kSensors);
+    CHECK(r.setup.ok());
+    CHECK((r.board.slave_address) == (18));
+    CHECK(r.board.slave_general_call);
+    Frame f;
+    f.addr = 3; f.cmd = kCmdPing; f.seq = 9;
+    r.board.i2c_arriving = encode(f);
+    r.run(1);
+    CHECK((r.board.i2c_given.size()) == (static_cast<std::size_t>(1)));
+    CHECK((static_cast<int>(r.board.i2c_given[0][4])) == (9));
+    f.addr = kAddrAll; f.cmd = kCmdStop; f.seq = 10;
+    r.board.i2c_arriving = encode(f);
+    r.run(1);
+    CHECK((r.board.i2c_given.size()) == (static_cast<std::size_t>(1)));  // an order to all is not answered
+}
+
+TEST(a_servo_gets_no_pulse_until_an_advance_and_none_after_it) {
+    FeederRig r(kServo);
+    r.run(5);
+    CHECK(r.board.servo_pulses[7].empty());
+    CHECK(r.board.pulses.empty());
+    r.order(kCmdAdvance, {1});  // 4 mm at 9 degrees a mm: one stroke of 36 degrees
+    r.run(5);
+    CHECK((r.board.servo_pulses[7].size()) == (static_cast<std::size_t>(1)));
+    CHECK((r.machine.unit().advances_done()) == (0ul));  // not counted while the horn is on its way
+    r.run(1000);
+    const std::vector<std::uint32_t> want = {1000, 1200, 1000, 0};
+    CHECK(r.board.servo_pulses[7] == want);
+    CHECK((r.machine.unit().advances_done()) == (1ul));
+    CHECK(r.machine.unit().state() == State::Idle);
+}
+
+TEST(a_long_advance_is_made_in_several_strokes_and_the_pocket_is_looked_at_after_them) {
+    FeederRig r(kServo);
+    r.board.inputs[18] = false;  // no pocket
+    r.order(kCmdAdvance, {8});   // 32 mm: 288 degrees, four strokes of 72
+    r.run(2500);                 // the four strokes are on their way: nothing has been judged yet
+    CHECK(r.machine.unit().state() == State::Advancing);
+    for (int i = 0; i < 4; ++i) {  // the node goes on asking while it waits, as it does on a real chain
+        r.order(kCmdStatus);
+        r.run(1000);
+    }
+    CHECK(r.machine.unit().fault() == Fault::NoPocket);
+    CHECK((r.board.servo_pulses[7][1]) == (1400u));
+    CHECK((r.board.servo_pulses[7].back()) == (0u));
+}
+
+TEST(a_stop_takes_the_pulse_off_the_servo) {
+    FeederRig r(kServo);
+    r.order(kCmdAdvance, {1});
+    r.run(3);
+    r.order(kCmdStop);
+    r.run(3);
+    CHECK((r.board.servo_pulses[7].back()) == (0u));
+    CHECK((r.machine.unit().advances_done()) == (0ul));
+}
+
+TEST(a_servo_that_could_not_be_started_never_counts_an_advance) {
+    TwinBoard board;
+    board.servo_works = false;
+    board.analog[1] = 2000;
+    board.inputs[17] = board.inputs[18] = board.inputs[21] = true;
+    const MachineSetup setup = load_machine(kServo, "");
+    FeederMachine machine(board, setup);
+    begin_chain(board, setup);
+    machine.begin();
+    Frame f;
+    f.addr = 1; f.cmd = kCmdAdvance; f.seq = 1; f.payload = {1};
+    board.arriving = encode(f);
+    for (int i = 0; i < 1000; ++i) machine.run_once();
+    CHECK((machine.unit().advances_done()) == (0ul));
+    CHECK(board.servo_pulses[7].empty());
 }
 
 TEST(the_bytes_for_the_driver_of_a_feeder_carry_their_check) {

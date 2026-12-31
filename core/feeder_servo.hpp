@@ -6,8 +6,8 @@
 // EH3D-NODE-PNP-FEEDER - core/feeder_servo.hpp
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 // The servo actuator on paper: how many degrees of the horn move the tape one millimetre (`servo_deg_per_mm`), the lowest and the highest angle the horn may be sent to
-// (`servo_min_deg`, `servo_max_deg`) and, because a horn turns only so far, how an advance longer than one stroke is cut in strokes. No hardware is touched here; the driver
-// that sends the angles to a servo waits for a bench.
+// (`servo_min_deg`, `servo_max_deg`) and, because a horn turns only so far, how an advance longer than one stroke is cut in strokes. No hardware is touched here; the strokes
+// are sent to the pin of the servo by feeder_machine.hpp. No servo has been tried.
 #pragma once
 
 #include <cmath>
