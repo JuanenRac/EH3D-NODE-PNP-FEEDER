@@ -48,6 +48,11 @@ class BaseTests(unittest.TestCase):
         board = (ROOT / "main" / "machine_board.cpp").read_text(encoding="utf-8")
         self.assertIn("g_running.store(true)", board)
 
+    def test_a_new_image_is_confirmed_only_with_the_machine_part_running(self) -> None:
+        main = (ROOT / "main" / "app_main.cpp").read_text(encoding="utf-8")
+        self.assertIn("image_may_be_confirmed(", main)
+        self.assertIn("eh3d::machine::running()", main)
+
 
 if __name__ == "__main__":
     unittest.main()

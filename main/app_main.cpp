@@ -70,7 +70,10 @@ void boot_button_task(void*) {
 }
 #endif
 
-// A freshly installed firmware is on probation: it is confirmed once the panel is up and the node can be reached; else the boot loader goes back to the previous image.
+bool g_machine_expected = false;   // the settings switch the machine part on, so a new image has to run it
+
+// A freshly installed firmware is on probation: it is confirmed once the panel is up, the node can be reached and, when it is switched on, the machine part has run for a while; else the boot
+// loader goes back to the previous image.
 void confirm_firmware_task(void* argument) {
   const bool panel_ok = argument != nullptr;
   const esp_partition_t* running = esp_ota_get_running_partition();
@@ -80,15 +83,17 @@ void confirm_firmware_task(void* argument) {
       ESP_LOGE(kTag, "the new firmware could not start its panel: going back to the previous one");
       esp_ota_mark_app_invalid_rollback_and_reboot();
     }
-    vTaskDelay(pdMS_TO_TICKS(30000));
+    std::uint32_t good_s = 0;
     bool reachable = false;
-    for (int waited = 0; waited < 300 && !reachable; waited += 5) {
+    for (int waited = 0; waited < 360 && !eh3d::nodeguard::image_may_be_confirmed(good_s, panel_ok, reachable); waited += 5) {
+      vTaskDelay(pdMS_TO_TICKS(5000));
       const eh3d::network::Status link = eh3d::network::status();
       reachable = link.has_ip || link.ap_active;
-      if (!reachable) vTaskDelay(pdMS_TO_TICKS(5000));
+      const bool machine_ok = !g_machine_expected || eh3d::machine::running();
+      good_s = reachable && machine_ok ? good_s + 5 : 0;
     }
-    if (!reachable) {
-      ESP_LOGE(kTag, "the new firmware could not be reached on any network: going back to the previous one");
+    if (!eh3d::nodeguard::image_may_be_confirmed(good_s, panel_ok, reachable)) {
+      ESP_LOGE(kTag, "the new firmware could not be reached on any network or did not run the machine part: going back to the previous one");
       esp_ota_mark_app_invalid_rollback_and_reboot();
     }
     esp_ota_mark_app_valid_cancel_rollback();
@@ -135,5 +140,6 @@ extern "C" void app_main() {
 #if CONFIG_EH3D_BOOT_FACTORY_RESET
   xTaskCreate(boot_button_task, "boot-button", 3072, nullptr, 2, nullptr);
 #endif
+  g_machine_expected = settings.machine.enabled;
   xTaskCreate(confirm_firmware_task, "confirm", 3072, panel_ok ? reinterpret_cast<void*>(1) : nullptr, 2, nullptr);
 }

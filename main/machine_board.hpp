@@ -16,6 +16,9 @@ void start(const config::Settings& settings);
 // True while a tape or the chain may be moving: the periodic restart waits for it.
 bool busy();
 
+// True once the task of the machine is running: a new image is not confirmed without it when the settings switch the machine on.
+bool running();
+
 // Asks the task of the machine to stop the chain and the motor, and waits for it (half a second at most). Called before every restart the node makes on purpose.
 void stop_for_restart();
 

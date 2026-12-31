@@ -337,6 +337,7 @@ void machine_task(void* argument) {
 }  // namespace
 
 bool busy() { return g_busy.load(); }
+bool running() { return g_running.load(); }
 
 void stop_for_restart() {
   if (!g_running.load()) return;

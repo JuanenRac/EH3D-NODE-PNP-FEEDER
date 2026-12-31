@@ -18,6 +18,7 @@ All notable changes to this project are documented here.
 - **A move stopped half way no longer looks like nothing happened:** the parts that went by are counted off and the feeder holds `FDR-P01` (position unknown) until it is acknowledged. A feeder that loses power in a move still cannot say it.
 - **A long advance is no longer cut by the time of fabrication:** the limit of an advance grows with its distance and the speed, and is measured with the clock.
 - **A restart really waits for the machine to be stopped:** the flag that says the task of the machine runs was never set, so no restart asked it to stop anything.
+- **A new image is confirmed only with the machine part running** when the settings switch it on: after 60 s with the panel up and the node reachable; otherwise the node goes back to the previous image. Not tried on a board.
 
 None of this has run on a board.
 
