@@ -32,6 +32,7 @@ extern "C" {
 
 #include "core/admin_sources.hpp"
 #include "core/feeder_machine.hpp"
+#include "core/machine_port.hpp"
 #include "node_guard.hpp"
 
 namespace eh3d::machine {
@@ -60,7 +61,7 @@ IRAM_ATTR bool i2c_received(i2c_slave_dev_handle_t, const i2c_slave_rx_done_even
   return woken == pdTRUE;
 }
 
-class EspBoard : public pnp_feeder::BoardPort {
+class EspBoard : public pnp_feeder::BoardPort, public pnp_feeder::PortSockets {
 public:
   explicit EspBoard(std::string sources) : sources_(std::move(sources)) {}
 
@@ -246,17 +247,34 @@ public:
     ledc_update_duty(LEDC_LOW_SPEED_MODE, kServoChannel);
   }
 
-  void serve(const std::function<std::string(const std::string&, std::uint32_t)>& answer) override {
-    for (int handled = 0; handled < 4 && listener_ >= 0; ++handled) {
-      sockaddr_in peer{};
-      socklen_t length = sizeof peer;
-      const int fd = accept(listener_, reinterpret_cast<sockaddr*>(&peer), &length);
-      if (fd < 0) return;
-      const std::uint32_t source = ntohl(peer.sin_addr.s_addr);
-      if (adminsrc::allowed(source, sources_)) talk(fd, source, answer);
+  // The loop of this task runs the chain and reads the stop button: core/machine_port.hpp never waits for a client, and no socket here does either.
+  void serve(const std::function<std::string(const std::string&, std::uint32_t)>& answer) override { port_.serve(*this, answer); }
+
+  int accept_client(std::uint32_t& source) override {
+    if (listener_ < 0) return -1;
+    sockaddr_in peer{};
+    socklen_t length = sizeof peer;
+    const int fd = accept(listener_, reinterpret_cast<sockaddr*>(&peer), &length);
+    if (fd < 0) return -1;
+    source = ntohl(peer.sin_addr.s_addr);
+    if (fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK) != 0) {
       close(fd);
+      return -1;
     }
+    return fd;
   }
+  bool allowed(std::uint32_t source) override { return adminsrc::allowed(source, sources_); }
+  int receive(int fd, char* data, std::size_t length) override {
+    const int n = recv(fd, data, length, 0);
+    if (n >= 0) return n;
+    return errno == EWOULDBLOCK || errno == EAGAIN ? pnp_feeder::kNothingYet : -2;
+  }
+  int send_some(int fd, const char* data, std::size_t length) override {
+    const int n = send(fd, data, length, 0);
+    if (n >= 0) return n;
+    return errno == EWOULDBLOCK || errno == EAGAIN ? pnp_feeder::kNothingYet : -2;
+  }
+  void drop(int fd) override { close(fd); }
 
 private:
   static void open_uart(uart_port_t port, int tx_pin, int rx_pin, int baud) {
@@ -272,33 +290,9 @@ private:
     ESP_ERROR_CHECK(uart_set_pin(port, tx_pin, rx_pin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE));
   }
 
-  // One request and its answer. A client that is slow is left after 200 ms: the chain must not wait for the network.
-  void talk(int fd, std::uint32_t source, const std::function<std::string(const std::string&, std::uint32_t)>& answer) {
-    fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) & ~O_NONBLOCK);
-    timeval wait{};
-    wait.tv_usec = 50000;
-    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &wait, sizeof wait);
-    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &wait, sizeof wait);
-    std::string request;
-    const std::int64_t until = esp_timer_get_time() + 200000;
-    char chunk[256];
-    while (request.find("\r\n\r\n") == std::string::npos && request.size() <= pnp_feeder::kMaxRequestBytes && esp_timer_get_time() < until) {
-      const int n = recv(fd, chunk, sizeof chunk, 0);
-      if (n == 0) break;
-      if (n > 0) request.append(chunk, static_cast<std::size_t>(n));
-    }
-    if (request.empty()) return;
-    const std::string back = answer(request, source);
-    std::size_t sent = 0;
-    while (sent < back.size()) {
-      const int n = send(fd, back.data() + sent, back.size() - sent, 0);
-      if (n <= 0) break;
-      sent += static_cast<std::size_t>(n);
-    }
-  }
-
   std::string sources_;
   int listener_ = -1;
+  pnp_feeder::MachinePort port_;
   adc_oneshot_unit_handle_t adc_ = nullptr;
   unsigned adc_ready_ = 0;
   QueueHandle_t i2c_queue_ = nullptr;

@@ -53,6 +53,11 @@ class BaseTests(unittest.TestCase):
         self.assertIn("image_may_be_confirmed(", main)
         self.assertIn("eh3d::machine::running()", main)
 
+    def test_the_machine_port_never_waits_for_a_client(self) -> None:
+        board = (ROOT / "main" / "machine_board.cpp").read_text(encoding="utf-8")
+        self.assertIn("port_.serve(*this, answer)", board)
+        self.assertNotIn("SO_RCVTIMEO", board)
+
 
 if __name__ == "__main__":
     unittest.main()
