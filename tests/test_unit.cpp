@@ -296,6 +296,16 @@ TEST(a_feeder_that_stops_answering_in_a_move_is_told_to_stop_and_the_move_is_unk
     CHECK(chain.unit(1).tape.pos_mm < 128.0);
 }
 
+TEST(a_feeder_that_restarted_gets_back_the_pitch_that_was_asked_for) {
+    const Settings s = three_slots();
+    Rig r(s);
+    CHECK(r.ctrl.request(1, kCmdSetPitch, {8}).ok);
+    r.u().unit = Unit(UnitConfig::from(s), 1);  // the feeder lost its power: it is back at the pitch of the settings
+    CHECK((r.u().unit.pitch_mm()) == (4));
+    CHECK(r.ctrl.advance(1, 1).ok);
+    CHECK((r.u().unit.pitch_mm()) == (8));
+}
+
 TEST(a_stop_to_all_stops_every_feeder) {
     Settings s = three_slots();
     s.pitch_mm = 16;

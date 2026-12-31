@@ -14,6 +14,7 @@ All notable changes to this project are documented here.
 - **The part of a step left over after an advance is kept for the next one**, so a number of steps per millimetre that is not whole no longer drifts.
 - **The CAN bus comes back after a bus-off:** the controller is asked to recover, with a growing wait, the node looks for its feeders again and counts the tries (`bus_recoveries`).
 - **A feeder that stops answering in the middle of an advance is told to stop**, and the answer is `move_unknown` instead of `no_answer`, so that the order is not simply repeated. A feeder also takes at most 10 ms of tape in one turn, so that it answers within the wait of the node.
+- **A feeder that restarts no longer advances with the pitch of fabrication unnoticed:** the node sends again the pitch that was set by an order before every advance. The node keeps it only while it runs.
 
 None of this has run on a board.
 

@@ -92,7 +92,8 @@ struct Outcome {
 
 class Controller {
 public:
-    Controller(Bus& bus, const Settings& settings) : bus_(bus), cfg_(settings), slots_(static_cast<std::size_t>(settings.slots) + 1) {}
+    Controller(Bus& bus, const Settings& settings)
+        : bus_(bus), cfg_(settings), slots_(static_cast<std::size_t>(settings.slots) + 1), asked_pitch_(static_cast<std::size_t>(settings.slots) + 1, 0) {}
 
     const SlotInfo& slot(int n) const { return slots_[static_cast<std::size_t>(n)]; }
     int slot_count() const { return cfg_.slots; }
@@ -146,6 +147,7 @@ public:
             r.ok = true;
             note(addr, true);
             update(addr, got);
+            if (cmd == kCmdSetPitch && addr >= 1 && addr <= cfg_.slots && payload.size() == 1) asked_pitch_[addr] = payload[0];
             return r;
         }
         r.error = kErrNoAnswer;
@@ -206,6 +208,12 @@ public:
         SlotInfo& s = slots_[static_cast<std::size_t>(slot_n)];
         if (!s.online) { o.ok = false; o.why = "offline"; return o; }
         halted_ = false;
+        // a feeder keeps its pitch only while it has power: the one that was asked for is said again before every move
+        const std::uint8_t pitch = asked_pitch_[static_cast<std::size_t>(slot_n)];
+        if (pitch != 0) {
+            const Reply set = request(static_cast<std::uint8_t>(slot_n), kCmdSetPitch, {pitch});
+            if (!set.ok) { o.ok = false; o.why = error_text(set.error); return o; }
+        }
         Reply r = request(static_cast<std::uint8_t>(slot_n), backward ? kCmdRetract : kCmdAdvance, {static_cast<std::uint8_t>(count)});
         if (!r.ok) {
             o.ok = false;
@@ -313,6 +321,7 @@ private:
     Bus& bus_;
     Settings cfg_;
     std::vector<SlotInfo> slots_;
+    std::vector<std::uint8_t> asked_pitch_;  // the pitch set by an order on each slot (0: none)
     std::function<void()> waiting_;
     bool halted_ = false;
     std::uint8_t seq_ = 0;
