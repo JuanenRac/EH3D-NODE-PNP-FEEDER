@@ -29,6 +29,7 @@ extern "C" {
 }
 
 #include <atomic>
+#include <cerrno>
 
 #include "core/admin_sources.hpp"
 #include "core/feeder_machine.hpp"
