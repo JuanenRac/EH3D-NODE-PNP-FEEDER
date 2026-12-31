@@ -120,6 +120,7 @@ Codes d'auto-contrôle (dans `selfcheck_codes` ; le verdict est `ok`, `warn` ou 
 | `FDR-L01` | Liaison au nœud perdue. |
 | `FDR-T03` | Le capteur de tension est illisible. |
 | `FDR-D01` | Désactivé après trop de défauts. |
+| `FDR-P01` | Une avance a été coupée à mi-course : regardez la bande avant d'acquitter. |
 
 Refus des requêtes :
 

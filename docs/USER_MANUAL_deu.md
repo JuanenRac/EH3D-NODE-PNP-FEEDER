@@ -120,6 +120,7 @@ Codes der Selbstprüfung (in `selfcheck_codes`; das Urteil ist `ok`, `warn` oder
 | `FDR-L01` | Verbindung zum Knoten verloren. |
 | `FDR-T03` | Der Spannungssensor ist nicht lesbar. |
 | `FDR-D01` | Wegen zu vieler Fehler gesperrt. |
+| `FDR-P01` | Ein Vorschub wurde auf halbem Weg abgebrochen: vor dem Quittieren das Band ansehen. |
 
 Ablehnungen der Anfragen:
 

@@ -107,6 +107,7 @@ A feeder that holds a fault moves nothing until it is acknowledged, and it is ac
 | `FDR-F01` | the cover film is not peeled |
 | `FDR-L01` | the feeder heard nothing from the node for `link_lost_ms`: it stopped and holds the safe state |
 | `FDR-D01` | disabled by too many faults |
+| `FDR-P01` | an advance or a retract was stopped after the tape had moved: the whole parts that went by are counted off, and the position of the tape is unknown until a person has looked at it and acknowledged |
 
 ## The safe state
 

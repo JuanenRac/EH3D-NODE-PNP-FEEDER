@@ -15,6 +15,7 @@ All notable changes to this project are documented here.
 - **The CAN bus comes back after a bus-off:** the controller is asked to recover, with a growing wait, the node looks for its feeders again and counts the tries (`bus_recoveries`).
 - **A feeder that stops answering in the middle of an advance is told to stop**, and the answer is `move_unknown` instead of `no_answer`, so that the order is not simply repeated. A feeder also takes at most 10 ms of tape in one turn, so that it answers within the wait of the node.
 - **A feeder that restarts no longer advances with the pitch of fabrication unnoticed:** the node sends again the pitch that was set by an order before every advance. The node keeps it only while it runs.
+- **A move stopped half way no longer looks like nothing happened:** the parts that went by are counted off and the feeder holds `FDR-P01` (position unknown) until it is acknowledged. A feeder that loses power in a move still cannot say it.
 
 None of this has run on a board.
 

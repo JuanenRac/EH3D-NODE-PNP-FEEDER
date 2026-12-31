@@ -120,6 +120,7 @@ Self-check codes (in `selfcheck_codes`; the verdict is `ok`, `warn` or `fail`):
 | `FDR-L01` | Link to the node lost. |
 | `FDR-T03` | The tension sensor cannot be read. |
 | `FDR-D01` | Disabled by too many faults. |
+| `FDR-P01` | A move was stopped half way: look at the tape before acknowledging. |
 
 Refusals of the requests:
 

@@ -120,6 +120,7 @@ Códigos de autoverificação (em `selfcheck_codes`; o veredicto é `ok`, `warn`
 | `FDR-L01` | Perdida a ligação ao nó. |
 | `FDR-T03` | Não é possível ler o sensor de tensão. |
 | `FDR-D01` | Desativado por demasiadas falhas. |
+| `FDR-P01` | Um avanço foi interrompido a meio: veja a fita antes de confirmar. |
 
 Recusas dos pedidos:
 

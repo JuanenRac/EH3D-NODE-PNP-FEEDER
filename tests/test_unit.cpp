@@ -306,6 +306,19 @@ TEST(a_feeder_that_restarted_gets_back_the_pitch_that_was_asked_for) {
     CHECK((r.u().unit.pitch_mm()) == (8));
 }
 
+TEST(an_advance_stopped_half_way_counts_off_the_parts_gone_by_and_says_the_position_is_unknown) {
+    Rig r(three_slots());
+    CHECK(r.ctrl.request(1, kCmdSetCount, {0, 100}).ok);
+    CHECK(r.ctrl.request(1, kCmdAdvance, {8}).ok);  // 32 mm
+    r.chain.wait(700);                              // about 14 mm: three holes and part of another
+    r.ctrl.broadcast(kCmdStop);
+    CHECK(r.u().unit.state() == State::Fault && r.u().unit.fault() == Fault::PositionUnknown);
+    CHECK(r.u().unit.remaining() < 100 && r.u().unit.remaining() > 92);
+    CHECK(!r.ctrl.request(1, kCmdAdvance, {1}).ok);  // until a person has looked
+    CHECK(r.ctrl.request(1, kCmdAck).ok);
+    CHECK(r.ctrl.slot(1).state == State::Idle);
+}
+
 TEST(a_stop_to_all_stops_every_feeder) {
     Settings s = three_slots();
     s.pitch_mm = 16;
@@ -314,7 +327,7 @@ TEST(a_stop_to_all_stops_every_feeder) {
     CHECK(r.ctrl.request(2, kCmdAdvance, {8}).ok);
     r.chain.wait(300);
     r.ctrl.broadcast(kCmdStop);
-    CHECK(r.u(1).unit.state() == State::Idle && r.u(2).unit.state() == State::Idle);
+    CHECK(r.u(1).unit.fault() == Fault::PositionUnknown && r.u(2).unit.fault() == Fault::PositionUnknown);
     double p1 = r.u(1).tape.pos_mm;
     r.chain.wait(500);
     CHECK(near(r.u(1).tape.pos_mm, p1));
@@ -327,7 +340,7 @@ TEST(an_advance_that_does_not_finish_in_time_is_stopped) {
     Rig r(s);
     Outcome o = r.ctrl.advance(1, 8);
     CHECK(!o.ok && o.why == "timeout");
-    CHECK(r.u().unit.state() == State::Idle);
+    CHECK(r.u().unit.fault() == Fault::PositionUnknown);
 }
 
 TEST(a_lost_or_damaged_frame_is_sent_again_and_the_run_is_the_same_every_time) {

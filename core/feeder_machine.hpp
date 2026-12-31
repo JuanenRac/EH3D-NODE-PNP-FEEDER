@@ -679,7 +679,7 @@ private:
         }
         if (now - since_ < settle) return 0;
         since_ = now;
-        if (phase_ == Phase::ToStart) { phase_ = Phase::Out; horn(end_deg_); return 0; }
+        if (phase_ == Phase::ToStart) { phase_ = Phase::Out; unit_.tape_moved(); horn(end_deg_); return 0; }
         if (phase_ == Phase::Out) { phase_ = Phase::Back; horn(setup_.feeder.servo_min_deg); return 0; }
         if (--strokes_ > 0) { phase_ = Phase::Out; horn(end_deg_); return 0; }
         board_.servo_pulse(setup_.pins.servo, 0);

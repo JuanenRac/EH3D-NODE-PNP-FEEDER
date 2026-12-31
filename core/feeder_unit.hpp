@@ -33,7 +33,8 @@ enum class Fault : std::uint8_t {
     Film = 5,          // the cover film is not peeled
     LinkLost = 6,      // the node was not heard
     TooManyFaults = 7, // disabled by the limit of faults
-    TensionUnreadable = 8  // the tension sensor gives no reading that can be trusted
+    TensionUnreadable = 8,  // the tension sensor gives no reading that can be trusted
+    PositionUnknown = 9    // an advance was cut short: the tape is somewhere between two parts
 };
 
 inline const char* state_text(State s) {
@@ -61,12 +62,13 @@ inline const char* fault_code(Fault f) {
         case Fault::LinkLost: return "FDR-L01";
         case Fault::TooManyFaults: return "FDR-D01";
         case Fault::TensionUnreadable: return "FDR-T03";
+        case Fault::PositionUnknown: return "FDR-P01";
     }
     return "none";
 }
 
 /// Every code a feeder can hold, for the page of the contract and its test.
-inline std::vector<const char*> all_fault_codes() { return {"FDR-J01", "FDR-J02", "FDR-T01", "FDR-T02", "FDR-T03", "FDR-F01", "FDR-L01", "FDR-D01"}; }
+inline std::vector<const char*> all_fault_codes() { return {"FDR-J01", "FDR-J02", "FDR-T01", "FDR-T02", "FDR-T03", "FDR-F01", "FDR-L01", "FDR-D01", "FDR-P01"}; }
 
 struct Sensors {
     bool tape_present = true;
@@ -133,6 +135,8 @@ public:
     /// How far the advance in progress still has to go, and how many moves were accepted (an actuator that moves in strokes plans them from these).
     double left_mm() const { return state_ == State::Advancing ? target_mm_ - moved_mm_ : 0.0; }
     unsigned long moves_started() const { return moves_started_; }
+    /// An actuator that moves in strokes says that the tape may have moved, before the unit counts any distance.
+    void tape_moved() { tape_moved_ = true; }
 
     /// Answers one frame addressed to this feeder (or to all). Returns false when there is no answer (a command to all is never answered).
     bool handle(const Frame& req, std::uint32_t now_ms, Frame& reply) {
@@ -172,7 +176,7 @@ public:
                 fill_status(reply.payload);
                 break;
             case kCmdStop:
-                if (state_ == State::Advancing || state_ == State::Retracting) { state_ = State::Idle; target_mm_ = moved_mm_ = 0; }
+                cut_short();
                 fill_status(reply.payload);
                 break;
             case kCmdAck: ok = acknowledge(req.payload.empty() ? 0 : req.payload[0], err); fill_status(reply.payload); break;
@@ -201,6 +205,7 @@ public:
         // a feeder disabled by too many faults stays disabled: it moves nothing already, and a lost link must not turn it into a state that a plain acknowledgement clears
         if (heard_ && state_ != State::Safe && state_ != State::Disabled && now_ms - last_heard_ > static_cast<std::uint32_t>(cfg_.link_lost_ms)) {
             // the node is gone: stop whatever is moving and hold a fault until a person acknowledges it
+            count_off();
             target_mm_ = moved_mm_ = 0;
             state_ = State::Safe;
             fault_ = Fault::LinkLost;
@@ -281,6 +286,7 @@ private:
         target_mm_ = static_cast<double>(pitch_) * count_;
         moved_mm_ = 0;
         retries_ = 0;
+        tape_moved_ = false;
         state_ = backward ? State::Retracting : State::Advancing;
         ++moves_started_;
         return true;
@@ -323,6 +329,24 @@ private:
         if (bits >= cfg_.fault_limit) { state_ = State::Disabled; fault_ = Fault::TooManyFaults; }
     }
 
+    /// The parts that already went by in an advance that will not finish are counted off.
+    void count_off() {
+        if (state_ != State::Advancing || remaining_ == kCountUnknown) return;
+        int gone = static_cast<int>(moved_mm_ / pitch_ + 1e-9);
+        if (gone > count_) gone = count_;
+        remaining_ = static_cast<std::uint16_t>(remaining_ >= gone ? remaining_ - gone : 0);
+    }
+
+    /// A stop in the middle of a move. A tape that had not moved is as it was; one that had is held until a person has looked at it.
+    void cut_short() {
+        if (state_ != State::Advancing && state_ != State::Retracting) return;
+        const bool moved = moved_mm_ > 1e-9 || tape_moved_;
+        count_off();
+        target_mm_ = moved_mm_ = 0;
+        state_ = moved ? State::Fault : State::Idle;
+        if (moved) fault_ = Fault::PositionUnknown;
+    }
+
     void record(bool bad) { history_ = (history_ << 1) | (bad ? 1u : 0u); }
 
     bool acknowledge(std::uint8_t reenable, std::uint8_t& err) {
@@ -358,6 +382,7 @@ private:
     std::uint32_t history_ = 0;
     unsigned long advances_done_ = 0;
     unsigned long moves_started_ = 0;
+    bool tape_moved_ = false;
     bool have_move_seq_ = false;
     std::uint8_t move_seq_ = 0;
     bool heard_ = false;

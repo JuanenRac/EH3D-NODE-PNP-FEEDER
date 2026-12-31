@@ -120,6 +120,7 @@ ctest --test-dir build/host --output-on-failure
 | `FDR-L01` | 与节点失联。 |
 | `FDR-T03` | 张力传感器无法读取。 |
 | `FDR-D01` | 故障过多被停用。 |
+| `FDR-P01` | 进给在中途被停止：确认之前请先查看料带。 |
 
 请求被拒的原因：
 

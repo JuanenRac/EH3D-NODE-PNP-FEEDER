@@ -120,6 +120,7 @@ Codici di autodiagnosi (in `selfcheck_codes`; il verdetto è `ok`, `warn` o `fai
 | `FDR-L01` | Perso il collegamento col nodo. |
 | `FDR-T03` | Il sensore di tensione non si legge. |
 | `FDR-D01` | Disabilitato per troppi guasti. |
+| `FDR-P01` | Un avanzamento è stato interrotto a metà: guarda il nastro prima di confermare. |
 
 Rifiuti delle richieste:
 
