@@ -20,6 +20,7 @@ All notable changes to this project are documented here.
 - **A restart really waits for the machine to be stopped:** the flag that says the task of the machine runs was never set, so no restart asked it to stop anything.
 - **A new image is confirmed only with the machine part running** when the settings switch it on: after 60 s with the panel up and the node reachable; otherwise the node goes back to the previous image. Not tried on a board.
 - **Connections that say nothing no longer hold up the chain:** the port of the machine takes what has arrived and returns, keeping up to four connections for later turns, so a stop behind them is served. Not measured on a board.
+- **`test.bat` answers with a failure when something fails**, and does not wait for a key when `NOPAUSE` is set.
 
 None of this has run on a board.
 

@@ -58,6 +58,12 @@ class BaseTests(unittest.TestCase):
         self.assertIn("port_.serve(*this, answer)", board)
         self.assertNotIn("SO_RCVTIMEO", board)
 
+    def test_the_test_script_keeps_the_exit_code_of_a_failure(self) -> None:
+        script = (ROOT / "test.bat").read_text(encoding="utf-8")
+        self.assertNotIn("|| goto :end", script)
+        self.assertIn("exit /b %CODE%", script)
+        self.assertIn("if not defined NOPAUSE pause", script)
+
 
 if __name__ == "__main__":
     unittest.main()
