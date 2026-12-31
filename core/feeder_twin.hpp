@@ -7,6 +7,8 @@
 // the node) or in bytes that a test writes and reads (when the board is a feeder). Nothing here says anything about real hardware.
 #pragma once
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -43,6 +45,10 @@ public:
     int slave_address = -1;
     bool slave_general_call = false;
     bool servo_works = true;
+    // the tape under the pocket sensor, moved by the pulses of the step pin (off while tape_pocket_pin is -1): a hole every pitch, seen within the window
+    int tape_pocket_pin = -1, tape_step_pin = -1;
+    double tape_steps_per_mm = 80.0, tape_pitch_mm = 4.0, tape_window_mm = 0.4;
+    long tape_held_at = -1;  // the pulse at which the tape stops following the motor (-1: it follows)
     std::map<int, std::vector<std::uint32_t>> servo_pulses;                     // every pulse width set on each pin (0: none)
 
     std::uint32_t now_ms() const override { return static_cast<std::uint32_t>(clock_us_ / 1000u); }
@@ -65,6 +71,12 @@ public:
     }
     bool read_digital(int pin) override {
         if (pin >= 0 && (pin == i2c_sda_pin || pin == i2c_scl_pin)) return line(pin);
+        if (pin >= 0 && pin == tape_pocket_pin) {
+            long n = pulses.count(tape_step_pin) != 0 ? pulses[tape_step_pin] : 0;
+            if (tape_held_at >= 0 && n > tape_held_at) n = tape_held_at;
+            const double at = std::fmod(static_cast<double>(n) / tape_steps_per_mm, tape_pitch_mm);
+            return std::min(at, tape_pitch_mm - at) <= tape_window_mm;
+        }
         const auto in = inputs.find(pin);
         if (in != inputs.end()) return in->second;
         return outputs[pin];

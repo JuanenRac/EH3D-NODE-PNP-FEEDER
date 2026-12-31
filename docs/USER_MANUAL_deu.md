@@ -118,6 +118,7 @@ Codes der Selbstprüfung (in `selfcheck_codes`; das Urteil ist `ok`, `warn` oder
 | `FDR-T02` | Gurt zu straff. |
 | `FDR-F01` | Deckfolie nicht abgezogen. |
 | `FDR-L01` | Verbindung zum Knoten verloren. |
+| `FDR-T03` | Der Spannungssensor ist nicht lesbar. |
 | `FDR-D01` | Wegen zu vieler Fehler gesperrt. |
 
 Ablehnungen der Anfragen:

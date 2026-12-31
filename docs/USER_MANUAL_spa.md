@@ -118,6 +118,7 @@ Códigos de autocomprobación (en `selfcheck_codes`; el veredicto es `ok`, `warn
 | `FDR-T02` | Cinta demasiado tensa. |
 | `FDR-F01` | Film no retirado. |
 | `FDR-L01` | Perdido el enlace con el nodo. |
+| `FDR-T03` | No se puede leer el sensor de tensión. |
 | `FDR-D01` | Deshabilitado por demasiados fallos. |
 
 Rechazos de las peticiones:

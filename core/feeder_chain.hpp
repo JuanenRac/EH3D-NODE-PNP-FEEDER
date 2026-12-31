@@ -77,6 +77,13 @@ struct Reply {
     int attempts = 0;
 };
 
+/// What a stop to all reached: the slots that answered that they are still, and those that did not.
+struct HaltResult {
+    int asked = 0;
+    std::vector<int> unconfirmed;
+    bool confirmed() const { return asked > 0 && unconfirmed.empty(); }
+};
+
 struct Outcome {
     bool ok = false;
     std::string why = "ok";   // ok, or the text of the refusal, or timeout
@@ -96,10 +103,20 @@ public:
     /// What to do each time an advance has waited a little (the node listens and keeps its watch over the server).
     void while_waiting(std::function<void()> fn) { waiting_ = std::move(fn); }
 
-    /// Stops every feeder at once, and ends an advance that is being waited for.
-    void halt() {
+    /// Stops every feeder at once, and ends an advance that is being waited for. A stop to all is not answered, so every feeder that was ever heard is then told on its own, and
+    /// its answer is what says that it is still.
+    HaltResult halt() {
         halted_ = true;
         broadcast(kCmdStop);
+        HaltResult result;
+        for (int n = 1; n <= cfg_.slots; ++n) {
+            const SlotInfo& s = slots_[static_cast<std::size_t>(n)];
+            if (!s.seen && !s.online) continue;
+            ++result.asked;
+            const Reply r = request(static_cast<std::uint8_t>(n), kCmdStop);
+            if (!r.ok || s.state == State::Advancing || s.state == State::Retracting) result.unconfirmed.push_back(n);
+        }
+        return result;
     }
 
     /// One command to one feeder, sent again up to `bus_retries` times when nothing good comes back.

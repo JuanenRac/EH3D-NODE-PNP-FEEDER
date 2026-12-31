@@ -28,6 +28,8 @@ extern "C" {
 #include "lwip/sockets.h"
 }
 
+#include <atomic>
+
 #include "core/admin_sources.hpp"
 #include "core/feeder_machine.hpp"
 #include "node_guard.hpp"
@@ -304,18 +306,36 @@ struct Run {
   Run(const std::string& sources, const pnp_feeder::MachineSetup& s) : board(sources), setup(s) {}
 };
 
+std::atomic<bool> g_stop_asked{false}, g_stop_done{false}, g_busy{false}, g_running{false};
+
 void machine_task(void* argument) {
   Run& run = *static_cast<Run*>(argument);
   if (run.node != nullptr) run.node->begin();
   else run.feeder->begin();
   for (;;) {
     nodeguard::beat("machine");
+    if (g_stop_asked.load()) {
+      if (run.node != nullptr) run.node->make_safe();
+      else run.feeder->make_safe();
+      g_stop_done.store(true);
+      vTaskDelay(pdMS_TO_TICKS(100));  // nothing more is driven: the restart is on its way
+      continue;
+    }
     if (run.node != nullptr) run.node->run_once();
     else run.feeder->run_once();
+    g_busy.store(run.node != nullptr ? run.node->node().moving() : run.feeder->moving());
   }
 }
 
 }  // namespace
+
+bool busy() { return g_busy.load(); }
+
+void stop_for_restart() {
+  if (!g_running.load()) return;
+  g_stop_asked.store(true);
+  for (int i = 0; i < 50 && !g_stop_done.load(); ++i) vTaskDelay(pdMS_TO_TICKS(10));
+}
 
 void start(const config::Settings& settings) {
   if (!settings.machine.enabled) {

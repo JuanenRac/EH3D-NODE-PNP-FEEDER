@@ -11,6 +11,7 @@
 // The panel itself (index.html, app.js, style.css) is embedded compressed in the firmware, so an update of the firmware updates it too.
 #include "web_server.hpp"
 #include "node_guard.hpp"
+#include "machine_board.hpp"
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -784,16 +785,26 @@ void register_handlers(httpd_handle_t server, bool redirect_only) {
   }
 }
 
+std::atomic<bool> g_periodic_restart{false};
+esp_timer_handle_t g_restart_timer = nullptr;
+
 void restart_now(void*) {
+  // the periodic restart waits for a move to end; every restart stops the chain and the motor before it happens
+  if (g_periodic_restart.load() && eh3d::machine::busy()) {
+    esp_timer_start_once(g_restart_timer, 60ULL * 1000ULL * 1000ULL);
+    return;
+  }
+  eh3d::machine::stop_for_restart();
   network::disconnect_before_restart();
   esp_restart();
 }
 }  // namespace
 
-void restart_after(unsigned delay_ms) {
+void restart_after(unsigned delay_ms, bool periodic) {
   static std::mutex timer_lock;   // two handlers may ask at once: the timer is made once and started by one of them at a time
   std::lock_guard<std::mutex> guard(timer_lock);
-  static esp_timer_handle_t timer = nullptr;
+  esp_timer_handle_t& timer = g_restart_timer;
+  g_periodic_restart.store(periodic);
   if (timer == nullptr) {
     esp_timer_create_args_t args{};
     args.callback = &restart_now;

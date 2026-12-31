@@ -118,6 +118,7 @@ Codici di autodiagnosi (in `selfcheck_codes`; il verdetto è `ok`, `warn` o `fai
 | `FDR-T02` | Nastro troppo teso. |
 | `FDR-F01` | Film non pelato. |
 | `FDR-L01` | Perso il collegamento col nodo. |
+| `FDR-T03` | Il sensore di tensione non si legge. |
 | `FDR-D01` | Disabilitato per troppi guasti. |
 
 Rifiuti delle richieste:

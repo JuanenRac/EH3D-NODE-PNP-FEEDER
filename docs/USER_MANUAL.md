@@ -118,6 +118,7 @@ Self-check codes (in `selfcheck_codes`; the verdict is `ok`, `warn` or `fail`):
 | `FDR-T02` | Tape too tight. |
 | `FDR-F01` | Cover film not peeled. |
 | `FDR-L01` | Link to the node lost. |
+| `FDR-T03` | The tension sensor cannot be read. |
 | `FDR-D01` | Disabled by too many faults. |
 
 Refusals of the requests:

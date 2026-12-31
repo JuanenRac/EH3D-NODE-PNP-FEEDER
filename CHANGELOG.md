@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A tape that does not move is no longer counted as advanced:** a stepper feeder has to see the pocket sensor leave its hole during the advance, the driver is told the speed below which it signals a stall (and is told its set-up again before every advance), `pin_motor_diag` is required and `motor_stall_threshold = 0` is refused. A settings text of a stepper feeder without `pin_motor_diag` now drives nothing.
+- **The end of an advance is judged after the last step has left:** the pocket was looked at with up to 20 ms of tape still to move, which failed good advances at 30 mm/s and above and lost a stall on the last piece.
+- **A stop no longer answers `ok` when no feeder heard it:** each feeder is asked on its own; without every confirmation the answer is `503`, the heartbeat goes silent so that the missed one stops by itself and no advance is taken for that time.
+- **A tension sensor that cannot be read stops the feeder** (`FDR-T03`) instead of keeping the value of fabrication.
+- **A restart stops the machine first:** every restart made on purpose stops the chain and the motor, the periodic one waits for a move to end, and a node that starts sends a stop before anything else.
+- **The part of a step left over after an advance is kept for the next one**, so a number of steps per millimetre that is not whole no longer drifts.
+
+None of this has run on a board.
+
 ## [0.1.0] - I2C and servo feeders, off by default
 
 ### Security

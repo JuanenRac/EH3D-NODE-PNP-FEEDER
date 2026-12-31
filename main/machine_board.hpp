@@ -13,4 +13,10 @@ namespace eh3d::machine {
 // Starts the task of the machine when the settings switch it on and their text has no problem; else says why in the log and touches no pin.
 void start(const config::Settings& settings);
 
+// True while a tape or the chain may be moving: the periodic restart waits for it.
+bool busy();
+
+// Asks the task of the machine to stop the chain and the motor, and waits for it (half a second at most). Called before every restart the node makes on purpose.
+void stop_for_restart();
+
 }  // namespace eh3d::machine

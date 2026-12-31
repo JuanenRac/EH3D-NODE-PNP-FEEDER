@@ -194,7 +194,9 @@ inline MachineSetup load_machine(const std::string& text, const std::string& tok
             need("pin_step", p.step);
             need("pin_dir", p.dir);
             need("pin_motor_enable", p.motor_enable);
+            need("pin_motor_diag", p.motor_diag);  // without the stall line a held motor would count as an advance
             if (p.motor_uart_addr >= 0 && p.uart_tx < 0) m.problems.push_back({"motor_uart_addr", "out_of_range"});
+            if (p.motor_uart_addr >= 0 && p.motor_stall_threshold == 0) m.problems.push_back({"motor_stall_threshold", "out_of_range"});  // 0 never signals a stall
         }
         need("pin_tension", p.tension);
         need("pin_tape", p.tape);
@@ -382,6 +384,9 @@ public:
 
     Node& node() { return node_; }
 
+    /// Stops the chain before the board restarts (a restart must never leave a tape moving).
+    void make_safe() { node_.stop_all(); }
+
     void begin() {
         if (setup_.feeder.stop_input == StopMode::Nc) board_.setup_input(setup_.feeder.stop_pin, true);
         node_.start();
@@ -466,7 +471,7 @@ class FeederMachine : public StepPort, public SensorPort {
 public:
     FeederMachine(BoardPort& board, const MachineSetup& setup)
         : board_(board), setup_(setup), ports_(board, setup.pins.rs485_de), rs485_(ports_, setup_.feeder), can_(ports_, setup_.feeder), motor_(*this, setup_.feeder), reader_(*this),
-          unit_(UnitConfig::from(setup_.feeder), setup_.feeder.auto_address ? kAddrUnassigned : static_cast<std::uint8_t>(setup_.pins.feeder_address)) {}
+          unit_(unit_config(setup_.feeder), setup_.feeder.auto_address ? kAddrUnassigned : static_cast<std::uint8_t>(setup_.pins.feeder_address)) {}
 
     Unit& unit() { return unit_; }
 
@@ -488,8 +493,7 @@ public:
         if (p.film >= 0) board_.setup_input(p.film, p.film_active_low);
         if (!servo() && p.motor_uart_addr >= 0) {
             board_.driver_line_begin(p.uart_tx, p.motor_uart_baud);
-            for (const motor_uart::Datagram& d : motor_uart::driver_setup(static_cast<std::uint8_t>(p.motor_uart_addr), p.motor_microsteps, p.motor_current_pct, p.motor_stall_threshold))
-                board_.driver_line_write(d.data(), d.size());
+            set_up_driver();
         }
         last_ = board_.now_ms();
     }
@@ -502,8 +506,13 @@ public:
         const std::uint32_t now = board_.now_ms();
         const std::uint32_t passed = std::min<std::uint32_t>(now - last_, kMaxTickMs);
         last_ = now;
+        watch_move();
         Sensors sensors = reader_.read();
         if (stall_seen_) { sensors.stalled = true; stall_seen_ = false; }
+        if (!servo()) {
+            if (!sensors.pocket_found) pocket_left_ = true;
+            sensors.pocket_never_left = !pocket_left_;
+        }
         if (servo()) {
             unit_.tick(now, stroke(now, passed), sensors);
         } else {
@@ -515,6 +524,24 @@ public:
         // on I2C the turn ends as soon as a frame arrives: the master is holding the clock for the answer
         if (setup_.feeder.bus == BusKind::I2c) decoder_.push(board_.i2c_slave_take(1));
         else board_.sleep_ms(1);
+    }
+
+    /// Stops the tape and leaves the motor without current or pulses: what the board does before it restarts.
+    void make_safe() {
+        Frame f;
+        f.addr = kAddrAll; f.cmd = kCmdStop;
+        Frame reply;
+        unit_.handle(f, board_.now_ms(), reply);
+        pending_mm_ = 0;
+        if (servo()) board_.servo_pulse(setup_.pins.servo, 0); else set_enable(false);
+    }
+    bool moving() const { return unit_.state() == State::Advancing || unit_.state() == State::Retracting; }
+
+    /// While the motor turns the pocket sensor is looked at every quarter of a millimetre, so that an advance that never left its hole is told from one that reached the next.
+    void stepped() override {
+        if (++steps_since_look_ < std::max(1, static_cast<int>(setup_.feeder.steps_per_mm / 4))) return;
+        steps_since_look_ = 0;
+        if (!pocket_raw()) pocket_left_ = true;
     }
 
     // the motor
@@ -531,6 +558,27 @@ public:
     bool stall_raw() override { return stalled(); }
 
 private:
+    static UnitConfig unit_config(const Settings& s) {
+        UnitConfig c = UnitConfig::from(s);
+        c.judge_after_move = s.actuator == Actuator::Stepper;  // the steps are sent after tick(): look at the tape only once they are all out
+        return c;
+    }
+
+    void set_up_driver() {
+        const MachinePins& p = setup_.pins;
+        for (const motor_uart::Datagram& d : motor_uart::driver_setup(static_cast<std::uint8_t>(p.motor_uart_addr), p.motor_microsteps, p.motor_current_pct, p.motor_stall_threshold))
+            board_.driver_line_write(d.data(), d.size());
+    }
+
+    /// A new move starts: the driver is told its set-up again (one that lost its supply is back at its own values) and the watch of the pocket starts over.
+    void watch_move() {
+        if (servo() || watched_move_ == unit_.moves_started()) return;
+        watched_move_ = unit_.moves_started();
+        pocket_left_ = false;
+        steps_since_look_ = 0;
+        if (setup_.pins.motor_uart_addr >= 0) set_up_driver();
+    }
+
     /// A sensor with no pin is one whose check is off (load_machine asks for every other one).
     bool level(int pin, bool active_low) { return pin < 0 || board_.read_digital(pin) != active_low; }
 
@@ -575,7 +623,7 @@ private:
     /// The strokes of a servo, one step of them in each turn. Returns the time the unit may count: none while the horn is on its way, all that is left once the strokes of the
     /// advance are made, so that the pocket and the film are looked at after the tape has moved. Every stroke starts at the low end and comes back to it.
     std::uint32_t stroke(std::uint32_t now, std::uint32_t passed) {
-        if (unit_.state() != State::Advancing) {
+        if (unit_.state() != State::Advancing || unit_.left_mm() <= 1e-9) {
             if (phase_ != Phase::Rest) { board_.servo_pulse(setup_.pins.servo, 0); phase_ = Phase::Rest; }
             return passed;
         }
@@ -605,10 +653,12 @@ private:
     void move() {
         const double step = unit_.step_mm();
         const State state = unit_.state();
-        if (step == 0.0 && state != State::Advancing && state != State::Retracting) { pending_mm_ = 0; return; }
+        // the part of a step that is left over is kept for the next advance: with 53.33 steps a millimetre, dropping it loses a millimetre every couple of hundred advances
+        if (state == State::Fault || state == State::Disabled || state == State::Safe) { pending_mm_ = 0; return; }
+        if (step != 0.0 && forward_ != (step > 0)) pending_mm_ = 0;
         pending_mm_ += std::fabs(step);
         if (step != 0.0) forward_ = step > 0;
-        const double whole = std::floor(pending_mm_ * setup_.feeder.steps_per_mm);
+        const double whole = std::floor(pending_mm_ * setup_.feeder.steps_per_mm + 1e-6);
         if (whole < 1.0) return;
         const MoveResult result = motor_.move(whole / setup_.feeder.steps_per_mm, forward_);
         pending_mm_ -= result.mm;
@@ -629,6 +679,9 @@ private:
     double pending_mm_ = 0;
     bool forward_ = true;
     bool stall_seen_ = false;
+    bool pocket_left_ = false;
+    int steps_since_look_ = 0;
+    unsigned long watched_move_ = 0;
     enum class Phase { Rest, ToStart, Out, Back };
     Phase phase_ = Phase::Rest;
     bool servo_ready_ = false;

@@ -20,7 +20,7 @@ const char* const kToken = "machine-token-1";
 const std::string kWire = "pin_rs485_tx = 4\npin_rs485_rx = 5\npin_rs485_de = 6\n";
 const std::string kFeeder = "role = feeder\nfeeder_address = 1\nslots = 1\n" + kWire +
                             "pin_step = 7\npin_dir = 8\npin_motor_enable = 15\npin_motor_diag = 16\npin_tension = 1\npin_tape = 17\npin_pocket = 18\npin_film = 21\n"
-                            "pin_uart_tx = 38\nmotor_uart_addr = 0\n";
+                            "pin_uart_tx = 38\nmotor_uart_addr = 0\nmotor_stall_threshold = 80\n";
 
 bool refused(const std::string& text, const std::string& key) {
     for (const Problem& p : load_machine(text, kToken).problems)
@@ -43,6 +43,11 @@ struct FeederRig {
         board.inputs[17] = true;
         board.inputs[18] = true;
         board.inputs[21] = true;
+        if (setup.feeder.actuator == Actuator::Stepper) {
+            board.tape_pocket_pin = 18;
+            board.tape_step_pin = 7;
+            board.tape_steps_per_mm = setup.feeder.steps_per_mm;
+        }
         begin_chain(board, setup);
         machine.begin();
     }
@@ -126,7 +131,7 @@ TEST(a_stop_button_on_its_pin_holds_the_node) {
 TEST(a_feeder_starts_with_its_motor_off_and_sets_its_driver) {
     FeederRig r(kFeeder);
     CHECK(r.board.outputs[15]);  // active low: disabled
-    CHECK((r.board.driver.size()) == (static_cast<std::size_t>(32)));
+    CHECK((r.board.driver.size()) == (static_cast<std::size_t>(40)));
     r.run(20);
     CHECK((r.board.pulses[7]) == (0l));
 }
@@ -167,7 +172,7 @@ TEST(a_silent_node_stops_a_feeder) {
 
 TEST(a_feeder_on_can_answers_on_its_own_identifier) {
     FeederRig r("role = feeder\nbus = can\nfeeder_address = 3\nslots = 3\npin_can_tx = 4\npin_can_rx = 5\n"
-                "pin_step = 7\npin_dir = 8\npin_motor_enable = 15\npin_tension = 1\npin_tape = 17\npin_pocket = 18\npin_film = 21\n");
+                "pin_step = 7\npin_dir = 8\npin_motor_enable = 15\npin_motor_diag = 16\npin_tension = 1\npin_tape = 17\npin_pocket = 18\npin_film = 21\n");
     CHECK(r.setup.ok());
     Frame f;
     f.addr = 3; f.cmd = kCmdPing; f.seq = 9;
@@ -246,7 +251,7 @@ TEST(a_clock_held_low_on_i2c_is_given_up_and_writes_nothing) {
 }
 
 TEST(a_feeder_on_i2c_takes_its_address_and_gives_its_answer_to_be_read) {
-    FeederRig r("role = feeder\nbus = i2c\nfeeder_address = 3\nslots = 3\npin_i2c_sda = 4\npin_i2c_scl = 5\npin_step = 7\npin_dir = 8\npin_motor_enable = 15\n" + kSensors);
+    FeederRig r("role = feeder\nbus = i2c\nfeeder_address = 3\nslots = 3\npin_i2c_sda = 4\npin_i2c_scl = 5\npin_step = 7\npin_dir = 8\npin_motor_enable = 15\npin_motor_diag = 16\n" + kSensors);
     CHECK(r.setup.ok());
     CHECK((r.board.slave_address) == (18));
     CHECK(r.board.slave_general_call);
@@ -347,6 +352,159 @@ TEST(the_settings_of_the_panel_keep_the_machine_off_and_never_give_its_token_bac
     config::Settings again;
     CHECK(config::load(config::to_json(out, true), s, again, problems));
     CHECK(again.machine.config == "pin_rs485_tx = 4\npin_rs485_rx = 5\npin_rs485_de = 6" &&again.machine.token == "a-test-token");
+}
+
+TEST(a_stepper_feeder_without_the_stall_line_is_refused) {
+    std::string text = kFeeder;
+    text.erase(text.find("pin_motor_diag = 16\n"), std::string("pin_motor_diag = 16\n").size());
+    CHECK(refused(text, "pin_motor_diag"));
+    CHECK(refused(kFeeder + "motor_stall_threshold = 0\n", "motor_stall_threshold"));
+}
+
+TEST(the_driver_is_told_to_signal_a_stall_and_told_again_before_a_move) {
+    bool threshold_of_speed = false;
+    for (const motor_uart::Datagram& d : motor_uart::driver_setup(0, 16, 30, 80))
+        if (d[2] == (0x14 | 0x80) && (d[3] | d[4] | d[5] | d[6]) != 0) threshold_of_speed = true;
+    CHECK(threshold_of_speed);
+    FeederRig r(kFeeder);
+    r.run(2);
+    const std::size_t at_start = r.board.driver.size();
+    r.order(kCmdAdvance, {1});
+    r.run(100);
+    CHECK((r.board.driver.size()) == (2 * at_start));
+}
+
+TEST(a_tape_that_does_not_move_is_not_counted_as_advanced) {
+    FeederRig r(kFeeder);
+    r.board.tape_pocket_pin = -1;  // the sensor goes on seeing the hole it was on
+    r.order(kCmdSetCount, {0, 100});
+    r.run(2);
+    r.order(kCmdAdvance, {4});
+    r.run(400);
+    CHECK((r.machine.unit().advances_done()) == (0ul));
+    CHECK((r.machine.unit().remaining()) == (100));
+    CHECK(r.machine.unit().fault() == Fault::NoPocket);
+}
+
+TEST(the_pocket_is_looked_at_after_the_last_step_at_every_speed) {
+    for (int speed : {20, 30, 50, 100, 200}) {
+        FeederRig r(kFeeder + "motion_mm_per_s = " + std::to_string(speed) + "\nmax_retries = 0\n");
+        r.run(2);
+        for (int i = 0; i < 20; ++i) {
+            r.order(kCmdAdvance, {1});
+            r.run(60);
+        }
+        CHECK((r.machine.unit().advances_done()) == (20ul));
+        CHECK((r.board.pulses[7]) == (6400l));
+        CHECK(r.machine.unit().fault() == Fault::None);
+    }
+}
+
+TEST(a_stall_on_any_of_the_last_steps_holds_a_fault_and_keeps_the_count) {
+    struct Jam : TwinBoard {
+        long at = 0;
+        void pulse(int pin, std::uint32_t period_us) override {
+            TwinBoard::pulse(pin, period_us);
+            if (pulses[pin] == at) inputs[16] = true;
+        }
+    };
+    for (long at = 1251; at < 1280; at += 4) {
+        Jam board;
+        board.at = at;
+        const MachineSetup setup = load_machine(kFeeder, "");
+        board.analog[1] = 2000;
+        board.inputs[16] = false;
+        board.inputs[17] = board.inputs[18] = board.inputs[21] = true;
+        board.tape_pocket_pin = 18;
+        board.tape_step_pin = 7;
+        begin_chain(board, setup);
+        FeederMachine machine(board, setup);
+        machine.begin();
+        machine.run_once();
+        Frame f;
+        f.addr = 1; f.cmd = kCmdSetCount; f.seq = 1; f.payload = {0, 100};
+        board.arriving = encode(f);
+        machine.run_once();
+        f.cmd = kCmdAdvance; f.seq = 2; f.payload = {4};
+        board.arriving = encode(f);
+        for (int i = 0; i < 100; ++i) machine.run_once();
+        CHECK(machine.unit().fault() == Fault::Stall);
+        CHECK((machine.unit().remaining()) == (100));
+    }
+}
+
+TEST(a_tension_sensor_that_cannot_be_read_stops_the_feeder) {
+    FeederRig r(kFeeder);
+    r.board.analog.erase(1);  // the converter answers nothing from the start
+    r.run(4);
+    r.order(kCmdAdvance, {1});
+    r.run(40);
+    CHECK((r.board.pulses[7]) == (0l));
+    CHECK(r.machine.unit().fault() == Fault::TensionUnreadable);
+
+    FeederRig later(kFeeder);
+    later.run(4);
+    later.board.analog.erase(1);
+    later.run(4);
+    later.order(kCmdAdvance, {1});
+    later.run(40);
+    CHECK((later.board.pulses[7]) == (0l));
+    CHECK(later.machine.unit().fault() == Fault::TensionUnreadable);
+}
+
+TEST(the_left_over_part_of_a_step_is_kept_for_the_next_advance) {
+    FeederRig r(kFeeder + "steps_per_mm = 53.33\npocket_check = 0\n");
+    r.run(2);
+    for (int i = 0; i < 100; ++i) {
+        r.order(kCmdAdvance, {1});
+        r.run(60);
+    }
+    CHECK((r.machine.unit().advances_done()) == (100ul));
+    CHECK(r.board.pulses[7] >= 21331 && r.board.pulses[7] <= 21332);  // 400 mm at 53.33 steps a mm
+}
+
+TEST(a_stop_is_not_answered_ok_when_no_feeder_confirms_it) {
+    TwinBoard board;
+    const MachineSetup setup = load_machine(kWire + "slots = 1\n", kToken);
+    board.feeders.emplace_back(UnitConfig::from(setup.feeder), static_cast<std::uint8_t>(1));
+    begin_chain(board, setup);
+    NodeMachine machine(board, setup);
+    machine.begin();
+    board.requests.push_back(post("POST /api/feeder/stop"));
+    machine.run_once();
+    CHECK(board.answers[0].find("200 OK") != std::string::npos);
+    board.feeders.clear();  // the line is cut
+    board.requests.push_back(post("POST /api/feeder/stop"));
+    machine.run_once();
+    CHECK(board.answers[1].find("503") != std::string::npos);
+    CHECK(board.answers[1].find("\"unconfirmed\":[1]") != std::string::npos);
+    const std::size_t silent_from = board.sent.size();
+    for (int i = 0; i < 200; ++i) machine.run_once();  // 2 s, less than link_lost_ms
+    CHECK((board.sent.size()) == (silent_from));       // no greeting: a feeder that missed the order stops by itself
+    board.requests.push_back(post("POST /api/feeder/advance?slot=1"));
+    machine.run_once();
+    CHECK(board.answers[2].find("stop_unconfirmed") != std::string::npos);
+    for (int i = 0; i < 300; ++i) machine.run_once();
+    CHECK(board.sent.size() > silent_from);
+}
+
+TEST(a_node_that_starts_or_is_about_to_restart_stops_the_chain) {
+    TwinBoard board;
+    const MachineSetup setup = load_machine(kWire + "slots = 1\n", kToken);
+    board.feeders.emplace_back(UnitConfig::from(setup.feeder), static_cast<std::uint8_t>(1));
+    begin_chain(board, setup);
+    Frame order, reply;
+    order.addr = 1; order.cmd = kCmdAdvance; order.seq = 1; order.payload = {8};
+    board.feeders[0].handle(order, board.now_ms(), reply);
+    CHECK(board.feeders[0].state() == State::Advancing);
+    NodeMachine machine(board, setup);
+    machine.begin();
+    CHECK(board.feeders[0].state() == State::Idle);
+    order.seq = 2;
+    board.feeders[0].handle(order, board.now_ms(), reply);
+    CHECK(board.feeders[0].state() == State::Advancing);
+    machine.make_safe();
+    CHECK(board.feeders[0].state() == State::Idle);
 }
 
 int main() { return check::run_all("machine"); }

@@ -118,6 +118,7 @@ ctest --test-dir build/host --output-on-failure
 | `FDR-T02` | 料带过紧。 |
 | `FDR-F01` | 盖带未剥离。 |
 | `FDR-L01` | 与节点失联。 |
+| `FDR-T03` | 张力传感器无法读取。 |
 | `FDR-D01` | 故障过多被停用。 |
 
 请求被拒的原因：

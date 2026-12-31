@@ -26,6 +26,6 @@ struct TlsStatus {
 TlsStatus tls_status();
 
 // Restarts the node after `delay_ms` (the answer that caused it has time to leave).
-void restart_after(unsigned delay_ms);
+void restart_after(unsigned delay_ms, bool periodic = false);
 
 }  // namespace eh3d::web

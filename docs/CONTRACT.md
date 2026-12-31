@@ -64,6 +64,7 @@ They need the token (a node with no token refuses them with `401`). A word that 
 * `POST /api/feeder/pitch?slot=N&mm=P` sets the pitch of one feeder (2, 4, 8, 12 or 16), when it is still.
 * `POST /api/feeder/ack?slot=N[&reenable=1]` clears a fault whose cause is gone (`still_active` while it is there); `reenable=1` is needed for a feeder disabled by too many faults. Without a slot it clears the safe state of the node (`cleared`, or `not_held`).
 * `POST /api/feeder/stop` stops every feeder at once, also while an advance is waited for. It is the one order that is taken with no token (setting `open_stop`, on by default, because a stop only makes the node safer), at most once every `open_stop_gap_ms` (250 by default; a stop that comes sooner is a `429` with `too_many_requests`); a stop with no token does not count as hearing the server, so the silence of the server goes on being watched. With `open_stop` off it needs the token like the others. A stop with the token is never limited.
+* The stop to all is not answered on the chain, so the node then tells every feeder it has heard on its own. `200` `{"ok":true}` means that at least one was asked and all of them answered that they are still. Else the answer is `503` `{"ok":false,"why":"unconfirmed","unconfirmed":[slots]}` (or `"why":"no_feeder"` when none was ever heard), the node sends no greeting for `link_lost_ms` and a half second so that a feeder that missed the order stops by itself, and an advance asked in that time is `409` with `stop_unconfirmed`.
 * While an advance is waited for, reads are answered and `POST /api/feeder/stop` is carried out; any other order answers `409` with `busy`. The transport has to hand the node what arrives in that time (`Bus::listen`).
 * A request line without its HTTP version is a line cut short and answers `400`, and so does a field that is named and cannot be read (`slot=`, `count=`): it is never taken as left out.
 * `POST /api/discover` asks every slot again who is there.
@@ -101,6 +102,7 @@ A feeder that holds a fault moves nothing until it is acknowledged, and it is ac
 | `FDR-J02` | the pocket was not found after the advance and its small repeat moves |
 | `FDR-T01` | the tape is slack |
 | `FDR-T02` | the tape is too tight |
+| `FDR-T03` | the tension sensor gives no reading that can be trusted (none since power-up, or three bad ones in a row): the tape is not moved |
 | `FDR-F01` | the cover film is not peeled |
 | `FDR-L01` | the feeder heard nothing from the node for `link_lost_ms`: it stopped and holds the safe state |
 | `FDR-D01` | disabled by too many faults |

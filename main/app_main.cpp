@@ -60,6 +60,7 @@ void boot_button_task(void*) {
     if (held_ms >= 8000) {
       ESP_LOGW(kTag, "BOOT held for 8 s: erasing the settings and the users");
       eh3d::store::factory_reset();
+      eh3d::machine::stop_for_restart();
       eh3d::network::disconnect_before_restart();
       esp_restart();
     }
@@ -128,7 +129,7 @@ extern "C" void app_main() {
   eh3d::machine::start(settings);   // touches no pin unless the settings switch the machine part on
 
   // A periodic, unconditional restart the panel can turn on (0: never).
-  if (settings.auto_restart_hours > 0) eh3d::web::restart_after(static_cast<unsigned>(settings.auto_restart_hours) * 3600u * 1000u);
+  if (settings.auto_restart_hours > 0) eh3d::web::restart_after(static_cast<unsigned>(settings.auto_restart_hours) * 3600u * 1000u, true);
 
   if (setup) xTaskCreate(setup_reminder_task, "setup-hint", 3072, nullptr, 2, nullptr);
 #if CONFIG_EH3D_BOOT_FACTORY_RESET

@@ -118,6 +118,7 @@ Codes d'auto-contrôle (dans `selfcheck_codes` ; le verdict est `ok`, `warn` ou 
 | `FDR-T02` | Bande trop tendue. |
 | `FDR-F01` | Film non pelé. |
 | `FDR-L01` | Liaison au nœud perdue. |
+| `FDR-T03` | Le capteur de tension est illisible. |
 | `FDR-D01` | Désactivé après trop de défauts. |
 
 Refus des requêtes :
