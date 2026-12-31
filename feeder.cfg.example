@@ -10,9 +10,15 @@
 # pin_rs485_de = -1
 # pin_can_tx = -1
 # pin_can_rx = -1
+# pin_i2c_sda = -1
+# pin_i2c_scl = -1
 # feeder_address = 0            # feeder: 1 to 32
 # pin_chain_in = -1
 # pin_chain_out = -1
+# pin_servo = -1              # actuator = servo
+# servo_pulse_min_us = 1000   # 500 to 2500
+# servo_pulse_max_us = 2000   # 500 to 2500
+# servo_settle_ms = 300       # 50 to 2000
 # pin_step = -1
 # pin_dir = -1
 # dir_invert = 0

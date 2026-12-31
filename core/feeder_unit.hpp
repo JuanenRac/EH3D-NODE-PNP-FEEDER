@@ -125,6 +125,9 @@ public:
 
     /// The distance the tape moved in the last tick, in mm (the simulator adds it to the position of the tape; the firmware counts the steps it made).
     double step_mm() const { return step_mm_; }
+    /// How far the advance in progress still has to go, and how many moves were accepted (an actuator that moves in strokes plans them from these).
+    double left_mm() const { return state_ == State::Advancing ? target_mm_ - moved_mm_ : 0.0; }
+    unsigned long moves_started() const { return moves_started_; }
 
     /// Answers one frame addressed to this feeder (or to all). Returns false when there is no answer (a command to all is never answered).
     bool handle(const Frame& req, std::uint32_t now_ms, Frame& reply) {
@@ -271,6 +274,7 @@ private:
         moved_mm_ = 0;
         retries_ = 0;
         state_ = backward ? State::Retracting : State::Advancing;
+        ++moves_started_;
         return true;
     }
 
@@ -344,6 +348,7 @@ private:
     int retries_ = 0;
     std::uint32_t history_ = 0;
     unsigned long advances_done_ = 0;
+    unsigned long moves_started_ = 0;
     bool have_move_seq_ = false;
     std::uint8_t move_seq_ = 0;
     bool heard_ = false;

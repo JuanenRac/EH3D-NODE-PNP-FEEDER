@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-202-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-211-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.0.9-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Ehrlichkeitscheck - was heute tatsächlich läuft:** ein Knoten, der in der Simulation funktioniert: echte, getestete Logik, mit einer Panel-Firmware, die gebaut wird, aber noch nie auf einer Platine lief, und ohne Hardware. Die Regeln des Knotens laufen auf einem Rechner gegen einen Simulator (202 Tests bestehen), aber nichts davon wurde geflasht oder mit einem Motor, einem Gurtsensor oder einem Zuführerbus verbunden.
+**Ehrlichkeitscheck - was heute tatsächlich läuft:** ein Knoten, der in der Simulation funktioniert: echte, getestete Logik, mit einer Panel-Firmware, die gebaut wird, aber noch nie auf einer Platine lief, und ohne Hardware. Die Regeln des Knotens laufen auf einem Rechner gegen einen Simulator (211 Tests bestehen), aber nichts davon wurde geflasht oder mit einem Motor, einem Gurtsensor oder einem Zuführerbus verbunden.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.0.9` |
 | Reifegrad | Gerüst |
-| Tests | 202 |
+| Tests | 211 |
 | Technologie-Stack | C++17 (host tests), Python 3.10+ |
 | Auf echter Hardware | Noch nicht auf Hardware ausgeführt |
 
@@ -51,7 +51,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 
 | Bereich | Stand | Was das hier bedeutet |
 |---|---|---|
-| Logik und Simulator | 🟡 | Die Regeln des Knotens laufen gegen einen Simulator mit festem Seed; 202 Tests bestehen auf einem Rechner. |
+| Logik und Simulator | 🟡 | Die Regeln des Knotens laufen gegen einen Simulator mit festem Seed; 211 Tests bestehen auf einem Rechner. |
 | Netzwerkvertrag | 🟡 | Die Worte des Knotens stehen in docs/CONTRACT.md und ein Test schlägt fehl, wenn Seite und Antworten abweichen; das Plugin des Servers nutzt diesen Knoten noch nicht. |
 | Firmware | 🟠 | Die Firmware (Web-Panel, Netzwerk, WLAN-Einrichtung über USB, signierte Aktualisierung und der Maschinenteil, der bis zum Einschalten aus ist) wird für den ESP32-S3 gebaut und lief nie auf einer Platine. |
 | Echte Hardware | 🔴 | Auf einem Motor, einem Gurtsensor oder einem Zuführerbus ist noch nichts gelaufen. |
@@ -116,7 +116,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Tests
 
-202 Tests: C++-Tests auf dem Rechner mit festem Seed (sie lassen den Simulator und die Netzwerkworte laufen und vergleichen die Vertragsseite mit den Antworten) und Python-Tests des Repositorys. Die CI führt die C++-Tests auch mit AddressSanitizer und UBSan aus.
+211 Tests: C++-Tests auf dem Rechner mit festem Seed (sie lassen den Simulator und die Netzwerkworte laufen und vergleichen die Vertragsseite mit den Antworten) und Python-Tests des Repositorys. Die CI führt die C++-Tests auch mit AddressSanitizer und UBSan aus.
 
 ## 🏗️ Build und Veröffentlichung
 
@@ -186,11 +186,11 @@ EH3D-NODE-PNP-FEEDER/
 
 **Bekannte Grenzen heute**
 
-* Der Maschinenteil der Firmware (`main/machine_board.cpp`) ist aus, bis er eingeschaltet wird und Pins benannt sind, und lief nur gegen simulierte Pins: kein Pin, Treiber, Motor, Sensor oder Bus wurde auf einer Platine erprobt; I2C und Servo fehlen; die Pins der Verdrahtungsanleitung sind ein Vorschlag. Die Adresse eines Zuführers ist sein Platz, außer `auto_address` ist an: dann gibt die Kette 1, 2, 3 in ihrer Reihenfolge (auf einer simulierten Leitung; es gibt keine Verdrahtung).
+* Der Maschinenteil der Firmware (`main/machine_board.cpp`) ist aus, bis er eingeschaltet wird und Pins benannt sind, und lief nur gegen simulierte Pins: kein Pin, Treiber, Motor, Sensor oder Bus wurde auf einer Platine erprobt; er bedient RS-485, CAN oder I2C und einen Schrittmotor oder ein Servo, alles unerprobt; die Pins der Verdrahtungsanleitung sind ein Vorschlag. Die Adresse eines Zuführers ist sein Platz, außer `auto_address` ist an: dann gibt die Kette 1, 2, 3 in ihrer Reihenfolge (auf einer simulierten Leitung; es gibt keine Verdrahtung).
 
 **Als Nächstes**
 
-* Ein erster Prüfstandstest des Maschinenteils mit dem Knoten und einem Zuführer, danach I2C und Servo.
+* Ein erster Prüfstandstest des Maschinenteils mit dem Knoten und einem Zuführer, danach dasselbe mit I2C und mit einem Servo.
 
 ## 🌍 Sprachen
 

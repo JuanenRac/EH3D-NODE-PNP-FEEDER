@@ -62,3 +62,6 @@ CONFIG_COMPILER_OPTIMIZATION_SIZE=y
 CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
 CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
 CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
+
+# The I2C slave of a feeder of the chain: the second driver, which holds the clock until the answer is written.
+CONFIG_I2C_ENABLE_SLAVE_DRIVER_VERSION_2=y

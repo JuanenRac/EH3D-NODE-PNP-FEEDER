@@ -12,6 +12,8 @@ In the panel, System page, card "Machine" (administrators; `PUT /api/v1/config` 
 |---|---|
 | `pin_rs485_tx`, `pin_rs485_rx`, `pin_rs485_de` | the RS-485 transceiver (`bus = rs485`) |
 | `pin_can_tx`, `pin_can_rx` | the CAN transceiver (`bus = can`) |
+| `pin_i2c_sda`, `pin_i2c_scl` | the two lines of I2C (`bus = i2c`), with pull-up resistors on the bus; the node drives them open drain, a feeder is a slave with a `feeder_address` not above `slots` |
+| `pin_servo`, `servo_pulse_min_us`, `servo_pulse_max_us`, `servo_settle_ms` | feeder with `actuator = servo`: the signal of the servo (50 Hz), the pulse at 0 and at 180 degrees (1000 and 2000 us) and the time given to each end of a stroke (300 ms); the motor pins are then not used |
 | `feeder_address` | feeder: 1 to 32 (not needed with `auto_address`, which needs `pin_chain_in` and `pin_chain_out`) |
 | `pin_step`, `pin_dir`, `pin_motor_enable`, `motor_enable_active_low`, `dir_invert`, `pin_motor_diag` | feeder: the motor and its stall line |
 | `pin_uart_tx`, `motor_uart_addr`, `motor_uart_baud`, `motor_current_pct`, `motor_microsteps`, `motor_stall_threshold` | feeder: the set-up of a TMC2209-class driver over one wire (from the public data sheet; not checked on a driver) |
@@ -20,7 +22,9 @@ In the panel, System page, card "Machine" (administrators; `PUT /api/v1/config` 
 
 The stop button of the node uses `stop_input` and `stop_pin`. At reset every pin floats: the drivers and transceivers need their own pull resistors.
 
-Not there yet: the chain on I2C, the servo.
+A servo gets no pulse at power-up, at rest and after a stop or a fault; an advance is one stroke after another between `servo_min_deg` and the angle of the advance, and it is counted only after the last one. Each stroke takes twice `servo_settle_ms`, so `advance_timeout_ms` of the node must cover all the strokes of its longest advance. It cannot retract (`retract_enabled` is refused), it has no stall line, and the mechanics decides on which half of the stroke the tape moves.
+
+On I2C a feeder wakes as soon as a frame arrives and the controller holds the clock until the answer is written; a feeder busy with its motor for longer than `i2c_stretch_limit_us` is asked again.
 
 ## What the panel has
 
@@ -51,6 +55,6 @@ These are copies of `EH3D-COMMON/firmware_base`, changed there and not here: `co
 
 ## To check on a board
 
-The set-up over the access point and over USB, a signed update and a refused one, the way back after a bad image, the cable and the Wi-Fi, HTTPS, the BOOT button, a long run and the free memory. Of the machine part, everything: each pin and its level at reset and at the start, the bus between two boards, the motor, the step timing, the bytes to the driver, each sensor, the stall line, the stop button and the safe states.
+The set-up over the access point and over USB, a signed update and a refused one, the way back after a bad image, the cable and the Wi-Fi, HTTPS, the BOOT button, a long run and the free memory. Of the machine part, everything: each pin and its level at reset and at the start, the bus between two boards (on I2C with its pull-ups, F-15 and F-16), the servo (F-19), the motor, the step timing, the bytes to the driver, each sensor, the stall line, the stop button and the safe states.
 
 The proposed pins of the machine part are in [WIRING_AND_FLASHING.md](WIRING_AND_FLASHING.md): proposed, not verified on any board, and not set by default.

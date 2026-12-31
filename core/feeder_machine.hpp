@@ -9,7 +9,9 @@
 //   - the machine part is off until a person switches it on, and a settings text with any problem drives nothing at all;
 //   - a pin that the board or the chip uses, a boot or strapping pin, or a pin named twice is refused;
 //   - a feeder is not started without its motor and its sensors: a sensor that is not wired is never taken as good;
-//   - the chain runs on RS-485 or CAN; I2C is not in the firmware yet.
+//   - the chain runs on RS-485, CAN or I2C. On I2C the node is the master and drives both lines open drain over two pins (the lines need their own pull-up resistors); a feeder
+//     is a slave with its address in its settings, on the I2C controller of the chip;
+//   - a servo gets no pulse at power-up, moves only during an advance, gets no pulse again when the move ends or is stopped, and cannot retract.
 // Nothing here has run on a board.
 #pragma once
 
@@ -24,6 +26,7 @@
 
 #include "board.hpp"
 #include "feeder_firmware.hpp"
+#include "feeder_servo.hpp"
 #include "motor_uart.hpp"
 
 namespace pnp_feeder {
@@ -37,7 +40,12 @@ enum class Role { Node, Feeder };
 struct MachinePins {
     int rs485_tx = -1, rs485_rx = -1, rs485_de = -1;
     int can_tx = -1, can_rx = -1;
+    int i2c_sda = -1, i2c_scl = -1;
     // a feeder only
+    int servo = -1;                         // the signal of a servo (actuator = servo)
+    int servo_pulse_min_us = 1000;          // the pulse at 0 degrees
+    int servo_pulse_max_us = 2000;          // the pulse at 180 degrees
+    int servo_settle_ms = 300;              // the time given to the horn to reach each end of a stroke
     int step = -1, dir = -1, motor_enable = -1, motor_diag = -1, uart_tx = -1;
     int tension = -1, pocket = -1, tape = -1, film = -1, led = -1, chain_in = -1, chain_out = -1;
     int motor_uart_addr = -1;  // 0..3: the address of the driver on its serial line; -1: the driver is not set over it
@@ -67,6 +75,7 @@ inline bool machine_key(const std::string& key, const std::string& v, MachineSet
     MachinePins& p = m.pins;
     const std::pair<const char*, int*> pins[] = {
         {"pin_rs485_tx", &p.rs485_tx}, {"pin_rs485_rx", &p.rs485_rx}, {"pin_rs485_de", &p.rs485_de}, {"pin_can_tx", &p.can_tx}, {"pin_can_rx", &p.can_rx},
+        {"pin_i2c_sda", &p.i2c_sda}, {"pin_i2c_scl", &p.i2c_scl}, {"pin_servo", &p.servo},
         {"pin_step", &p.step}, {"pin_dir", &p.dir}, {"pin_motor_enable", &p.motor_enable}, {"pin_motor_diag", &p.motor_diag}, {"pin_uart_tx", &p.uart_tx},
         {"pin_tension", &p.tension}, {"pin_pocket", &p.pocket}, {"pin_tape", &p.tape}, {"pin_film", &p.film}, {"pin_led", &p.led},
         {"pin_chain_in", &p.chain_in}, {"pin_chain_out", &p.chain_out}};
@@ -89,6 +98,9 @@ inline bool machine_key(const std::string& key, const std::string& v, MachineSet
     else if (key == "motor_microsteps") { long long n = 0; if (cfg::parse_int(v, 1, 256, n) && motor_uart::mres_code(static_cast<int>(n)) >= 0) p.motor_microsteps = static_cast<int>(n); else out.push_back({key, "bad_value"}); }
     else if (key == "motor_stall_threshold") set_int(key, v, 0, 255, p.motor_stall_threshold, out);
     else if (key == "feeder_address") set_int(key, v, 0, 32, p.feeder_address, out);
+    else if (key == "servo_pulse_min_us") set_int(key, v, 500, 2500, p.servo_pulse_min_us, out);
+    else if (key == "servo_pulse_max_us") set_int(key, v, 500, 2500, p.servo_pulse_max_us, out);
+    else if (key == "servo_settle_ms") set_int(key, v, 50, 2000, p.servo_settle_ms, out);
     else return false;
     return true;
 }
@@ -103,6 +115,9 @@ inline std::vector<std::pair<std::string, int>> named_pins(const MachineSetup& m
     if (m.feeder.bus == BusKind::Can) {
         add("pin_can_tx", p.can_tx);
         add("pin_can_rx", p.can_rx);
+    } else if (m.feeder.bus == BusKind::I2c) {
+        add("pin_i2c_sda", p.i2c_sda);
+        add("pin_i2c_scl", p.i2c_scl);
     } else {
         add("pin_rs485_tx", p.rs485_tx);
         add("pin_rs485_rx", p.rs485_rx);
@@ -112,11 +127,15 @@ inline std::vector<std::pair<std::string, int>> named_pins(const MachineSetup& m
         if (m.feeder.stop_input == StopMode::Nc) add("stop_pin", m.feeder.stop_pin);
         return out;
     }
-    add("pin_step", p.step);
-    add("pin_dir", p.dir);
-    add("pin_motor_enable", p.motor_enable);
-    add("pin_motor_diag", p.motor_diag);
-    add("pin_uart_tx", p.uart_tx);
+    if (m.feeder.actuator == Actuator::Servo) {
+        add("pin_servo", p.servo);
+    } else {
+        add("pin_step", p.step);
+        add("pin_dir", p.dir);
+        add("pin_motor_enable", p.motor_enable);
+        add("pin_motor_diag", p.motor_diag);
+        add("pin_uart_tx", p.uart_tx);
+    }
     add("pin_tension", p.tension);
     add("pin_pocket", p.pocket);
     add("pin_tape", p.tape);
@@ -159,7 +178,7 @@ inline MachineSetup load_machine(const std::string& text, const std::string& tok
     for (const Problem& p : parse_settings(rest, m.feeder)) m.problems.push_back(p);
     const MachinePins& p = m.pins;
     auto need = [&](const char* key, int pin) { if (pin < 0) m.problems.push_back({key, "bad_value"}); };
-    if (m.feeder.bus == BusKind::I2c) m.problems.push_back({"bus", "bad_value"});  // not in the firmware yet
+    if (m.feeder.bus == BusKind::I2c) { need("pin_i2c_sda", p.i2c_sda); need("pin_i2c_scl", p.i2c_scl); }
     else if (m.feeder.bus == BusKind::Can) { need("pin_can_tx", p.can_tx); need("pin_can_rx", p.can_rx); }
     else { need("pin_rs485_tx", p.rs485_tx); need("pin_rs485_rx", p.rs485_rx); need("pin_rs485_de", p.rs485_de); }
     if (m.role == Role::Node) {
@@ -167,16 +186,22 @@ inline MachineSetup load_machine(const std::string& text, const std::string& tok
         else m.feeder.token = token;
         if (m.feeder.port == 80 || m.feeder.port == 443) m.problems.push_back({"port", "out_of_range"});
     } else {
-        need("pin_step", p.step);
-        need("pin_dir", p.dir);
-        need("pin_motor_enable", p.motor_enable);
+        if (m.feeder.actuator == Actuator::Servo) {
+            need("pin_servo", p.servo);
+            if (m.feeder.retract_enabled) m.problems.push_back({"retract_enabled", "bad_value"});  // a servo stroke only advances
+            if (p.servo_pulse_min_us >= p.servo_pulse_max_us) m.problems.push_back({"servo_pulse_min_us", "out_of_range"});
+        } else {
+            need("pin_step", p.step);
+            need("pin_dir", p.dir);
+            need("pin_motor_enable", p.motor_enable);
+            if (p.motor_uart_addr >= 0 && p.uart_tx < 0) m.problems.push_back({"motor_uart_addr", "out_of_range"});
+        }
         need("pin_tension", p.tension);
         need("pin_tape", p.tape);
         if (m.feeder.pocket_check) need("pin_pocket", p.pocket);
         if (m.feeder.film_check) need("pin_film", p.film);
-        if (m.feeder.actuator != Actuator::Stepper) m.problems.push_back({"actuator", "bad_value"});  // no servo driver yet
         if (p.tension >= 0 && (p.tension < 1 || p.tension > 10)) m.problems.push_back({"pin_tension", "bad_value"});  // the first converter only
-        if (p.motor_uart_addr >= 0 && p.uart_tx < 0) m.problems.push_back({"motor_uart_addr", "out_of_range"});
+        if (m.feeder.bus == BusKind::I2c && p.feeder_address > m.feeder.slots) m.problems.push_back({"feeder_address", "out_of_range"});  // no I2C address above the slots
         if (m.feeder.auto_address) { need("pin_chain_in", p.chain_in); need("pin_chain_out", p.chain_out); }
         else if (p.feeder_address < 1) m.problems.push_back({"feeder_address", "out_of_range"});
     }
@@ -215,6 +240,16 @@ public:
     virtual bool can_transmit(const CanFrame& frame) = 0;
     virtual bool can_receive(CanFrame& frame, std::uint32_t wait_ms) = 0;
     virtual bool can_bus_off() = 0;
+    /// A pin that only pulls its line low: write_digital(pin, true) releases the line, read_digital gives the level of the line.
+    virtual void setup_open_drain(int pin) = 0;
+    /// The I2C controller as a slave on a 7-bit address, also hearing the general call when asked.
+    virtual bool i2c_slave_begin(int sda_pin, int scl_pin, int address, bool general_call) = 0;
+    /// What the master wrote; waits up to `wait_ms` when there is nothing.
+    virtual std::vector<std::uint8_t> i2c_slave_take(std::uint32_t wait_ms) = 0;
+    /// The bytes the master will read next.
+    virtual void i2c_slave_give(const std::vector<std::uint8_t>& bytes) = 0;
+    virtual bool servo_begin(int pin) = 0;                        // 50 Hz, no pulse
+    virtual void servo_pulse(int pin, std::uint32_t pulse_us) = 0;  // 0: no pulse
     /// Hands each request that has arrived on the machine port to `answer` (the raw bytes and the source address) and sends back what it gives.
     virtual void serve(const std::function<std::string(const std::string&, std::uint32_t)>& answer) = 0;
 };
@@ -235,8 +270,101 @@ private:
     int de_;
 };
 
-/// Sets up the chain of the role. False when the controller of CAN could not be started.
+/// The I2C master of core/ over two open-drain pins, clocked by hand. A slave may hold the clock low up to `stretch_limit_us`; past that the transfer is given up.
+class PinI2c : public I2cPort {
+public:
+    PinI2c(BoardPort& board, int sda_pin, int scl_pin, int clock_hz, int stretch_limit_us)
+        : board_(board), sda_(sda_pin), scl_(scl_pin), half_us_(clock_hz >= 400000 ? 2u : 5u), limit_us_(static_cast<std::uint32_t>(stretch_limit_us)) {}
+
+    bool line_held() override {
+        sda(true);
+        scl(true);
+        board_.wait_us(half_us_);
+        return !board_.read_digital(sda_) || !board_.read_digital(scl_);
+    }
+
+    bool start(std::uint8_t address, bool read) override {
+        timed_out_ = false;
+        sda(true);
+        if (!rise()) return false;
+        sda(false);
+        board_.wait_us(half_us_);
+        scl(false);
+        return write_byte(static_cast<std::uint8_t>((address << 1) | (read ? 1 : 0)));
+    }
+
+    bool write_byte(std::uint8_t b) override {
+        for (int i = 7; i >= 0; --i) {
+            sda(((b >> i) & 1) != 0);
+            if (!clock()) return false;
+        }
+        sda(true);
+        board_.wait_us(half_us_);
+        if (!rise()) return false;
+        const bool acknowledged = !board_.read_digital(sda_);
+        scl(false);
+        return acknowledged;
+    }
+
+    std::uint8_t read_byte(bool acknowledge) override {
+        if (timed_out_) return 0xFF;
+        sda(true);
+        unsigned v = 0;
+        for (int i = 0; i < 8; ++i) {
+            board_.wait_us(half_us_);
+            if (!rise()) return 0xFF;
+            v = (v << 1) | (board_.read_digital(sda_) ? 1u : 0u);
+            scl(false);
+        }
+        sda(!acknowledge);
+        clock();
+        sda(true);
+        return static_cast<std::uint8_t>(v);
+    }
+
+    void stop() override {
+        sda(false);
+        board_.wait_us(half_us_);
+        rise();
+        sda(true);
+        board_.wait_us(half_us_);
+    }
+
+private:
+    void sda(bool release) { board_.write_digital(sda_, release); }
+    void scl(bool release) { board_.write_digital(scl_, release); }
+    /// Releases the clock and waits for it to go up (the slave may be holding it).
+    bool rise() {
+        scl(true);
+        for (std::uint32_t waited = 0; !board_.read_digital(scl_); ++waited) {
+            if (waited >= limit_us_) { timed_out_ = true; return false; }
+            board_.wait_us(1);
+        }
+        board_.wait_us(half_us_);
+        return true;
+    }
+    bool clock() {
+        board_.wait_us(half_us_);
+        if (!rise()) return false;
+        scl(false);
+        return true;
+    }
+
+    BoardPort& board_;
+    int sda_, scl_;
+    std::uint32_t half_us_, limit_us_;
+    bool timed_out_ = false;
+};
+
+/// Sets up the chain of the role. False when the controller of CAN or of I2C could not be started.
 inline bool begin_chain(BoardPort& board, const MachineSetup& m) {
+    if (m.feeder.bus == BusKind::I2c) {
+        if (m.role == Role::Feeder)
+            return board.i2c_slave_begin(m.pins.i2c_sda, m.pins.i2c_scl, i2c_address_of(m.feeder, static_cast<std::uint8_t>(m.pins.feeder_address)), true);
+        board.setup_open_drain(m.pins.i2c_sda);
+        board.setup_open_drain(m.pins.i2c_scl);
+        return true;
+    }
     if (m.feeder.bus == BusKind::Can) return board.can_begin(m.pins.can_tx, m.pins.can_rx, m.feeder.can_bitrate);
     board.setup_output(m.pins.rs485_de, false);  // listening before the line is opened
     board.serial_begin(m.pins.rs485_tx, m.pins.rs485_rx, m.feeder.rs485_baud);
@@ -249,7 +377,8 @@ inline bool begin_chain(BoardPort& board, const MachineSetup& m) {
 class NodeMachine : public Bus {
 public:
     NodeMachine(BoardPort& board, const MachineSetup& setup)
-        : board_(board), setup_(setup), ports_(board, setup.pins.rs485_de), rs485_(ports_, setup_.feeder), can_(ports_, setup_.feeder), node_(setup_.feeder, *this) {}
+        : board_(board), setup_(setup), ports_(board, setup.pins.rs485_de), rs485_(ports_, setup_.feeder), can_(ports_, setup_.feeder),
+          i2c_pins_(board, setup.pins.i2c_sda, setup.pins.i2c_scl, setup.feeder.i2c_clock_hz, setup.feeder.i2c_stretch_limit_us), i2c_(i2c_pins_, setup_.feeder), node_(setup_.feeder, *this) {}
 
     Node& node() { return node_; }
 
@@ -271,6 +400,7 @@ public:
         const std::uint8_t target = request[2];
         const std::uint32_t start = board_.now_ms();
         const bool can = setup_.feeder.bus == BusKind::Can;
+        if (setup_.feeder.bus == BusKind::I2c) return exchange_i2c(request, start, timeout_ms);
         if (can) {
             CanFrame stale;
             for (int i = 0; i < 64 && board_.can_receive(stale, 0); ++i) {}
@@ -303,6 +433,18 @@ public:
     bool read_stop_level(int pin) override { return board_.read_digital(pin); }
 
 private:
+    std::vector<std::uint8_t> exchange_i2c(const std::vector<std::uint8_t>& request, std::uint32_t start, std::uint32_t timeout_ms) {
+        const std::uint8_t address = i2c_address_of(setup_.feeder, request[2]);
+        if (address == 0xFF || !i2c_.write(address, request).ok || request[2] == kAddrAll) return {};  // the general call is never answered
+        while (static_cast<std::uint32_t>(board_.now_ms() - start) <= timeout_ms) {
+            const I2cReceive got = i2c_.read(address);
+            if (got.ok && got.frame[4] == request[4]) return got.frame;
+            // the answer to an order that was given up earlier may still be waiting in the feeder: it is read away and the next one is asked for at once
+            if (!got.ok) board_.sleep_ms(1);
+        }
+        return {};
+    }
+
     void serve_pending() {
         board_.serve([this](const std::string& raw, std::uint32_t source) { return serve_http(node_, raw, source); });
     }
@@ -312,6 +454,8 @@ private:
     ChainPorts ports_;
     Rs485Driver rs485_;
     CanDriver can_;
+    PinI2c i2c_pins_;
+    I2cDriver i2c_;
     Node node_;
 };
 
@@ -328,17 +472,21 @@ public:
 
     void begin() {
         const MachinePins& p = setup_.pins;
-        board_.setup_output(p.motor_enable, p.motor_enable_active_low);  // disabled
-        board_.setup_output(p.step, false);
-        board_.setup_output(p.dir, false);
+        if (servo()) {
+            servo_ready_ = board_.servo_begin(p.servo);  // no pulse: the horn stays where it is
+        } else {
+            board_.setup_output(p.motor_enable, p.motor_enable_active_low);  // disabled
+            board_.setup_output(p.step, false);
+            board_.setup_output(p.dir, false);
+        }
         if (p.led >= 0) board_.setup_output(p.led, false);
         if (p.chain_out >= 0) board_.setup_output(p.chain_out, false);
         if (p.chain_in >= 0) board_.setup_input(p.chain_in, false);
-        if (p.motor_diag >= 0) board_.setup_input(p.motor_diag, false);
+        if (!servo() && p.motor_diag >= 0) board_.setup_input(p.motor_diag, false);
         board_.setup_input(p.tape, p.tape_active_low);
         if (p.pocket >= 0) board_.setup_input(p.pocket, p.pocket_active_low);
         if (p.film >= 0) board_.setup_input(p.film, p.film_active_low);
-        if (p.motor_uart_addr >= 0) {
+        if (!servo() && p.motor_uart_addr >= 0) {
             board_.driver_line_begin(p.uart_tx, p.motor_uart_baud);
             for (const motor_uart::Datagram& d : motor_uart::driver_setup(static_cast<std::uint8_t>(p.motor_uart_addr), p.motor_microsteps, p.motor_current_pct, p.motor_stall_threshold))
                 board_.driver_line_write(d.data(), d.size());
@@ -356,18 +504,24 @@ public:
         last_ = now;
         Sensors sensors = reader_.read();
         if (stall_seen_) { sensors.stalled = true; stall_seen_ = false; }
-        unit_.tick(now, passed, sensors);
-        move();
+        if (servo()) {
+            unit_.tick(now, stroke(now, passed), sensors);
+        } else {
+            unit_.tick(now, passed, sensors);
+            move();
+        }
         if (p.chain_out >= 0) board_.write_digital(p.chain_out, unit_.chain_out());
         if (p.led >= 0) board_.write_digital(p.led, static_cast<std::int32_t>(unit_.identify_until_ms() - now) > 0);
-        board_.sleep_ms(1);
+        // on I2C the turn ends as soon as a frame arrives: the master is holding the clock for the answer
+        if (setup_.feeder.bus == BusKind::I2c) decoder_.push(board_.i2c_slave_take(1));
+        else board_.sleep_ms(1);
     }
 
     // the motor
     void set_enable(bool on) override { board_.write_digital(setup_.pins.motor_enable, on != setup_.pins.motor_enable_active_low); }
     void set_direction(bool forward) override { board_.write_digital(setup_.pins.dir, forward != setup_.pins.dir_invert); }
     void step(std::uint32_t period_us) override { board_.pulse(setup_.pins.step, period_us); }
-    bool stalled() const override { return setup_.pins.motor_diag >= 0 && board_.read_digital(setup_.pins.motor_diag); }
+    bool stalled() const override { return !servo() && setup_.pins.motor_diag >= 0 && board_.read_digital(setup_.pins.motor_diag); }
 
     // the sensors
     int tension_raw() override { const int raw = board_.read_analog(setup_.pins.tension); return raw < 0 ? -1 : raw / 4; }
@@ -385,6 +539,7 @@ private:
         if (!unit_.handle(request, board_.now_ms(), reply)) return;
         const std::vector<std::uint8_t> bytes = encode(reply);
         if (setup_.feeder.bus == BusKind::Can) can_.send(can_id_from(setup_.feeder, unit_.address()), bytes);
+        else if (setup_.feeder.bus == BusKind::I2c) board_.i2c_slave_give(bytes);
         else { board_.wait_us(static_cast<std::uint32_t>(setup_.feeder.rs485_turnaround_us)); rs485_.send(bytes); }
     }
 
@@ -400,11 +555,51 @@ private:
                 if (!mine(piece.id) || !gathered_.push(piece, whole)) continue;
                 decoder_.push(whole);
             }
+        } else if (setup_.feeder.bus == BusKind::I2c) {
+            decoder_.push(board_.i2c_slave_take(0));
         } else {
             decoder_.push(board_.serial_read(0));
         }
         Frame request;
         while (decoder_.next(request)) answer(request);
+    }
+
+    bool servo() const { return setup_.feeder.actuator == Actuator::Servo; }
+
+    void horn(double degrees) {
+        const MachinePins& p = setup_.pins;
+        const double us = p.servo_pulse_min_us + degrees / 180.0 * (p.servo_pulse_max_us - p.servo_pulse_min_us);
+        board_.servo_pulse(p.servo, static_cast<std::uint32_t>(us + 0.5));
+    }
+
+    /// The strokes of a servo, one step of them in each turn. Returns the time the unit may count: none while the horn is on its way, all that is left once the strokes of the
+    /// advance are made, so that the pocket and the film are looked at after the tape has moved. Every stroke starts at the low end and comes back to it.
+    std::uint32_t stroke(std::uint32_t now, std::uint32_t passed) {
+        if (unit_.state() != State::Advancing) {
+            if (phase_ != Phase::Rest) { board_.servo_pulse(setup_.pins.servo, 0); phase_ = Phase::Rest; }
+            return passed;
+        }
+        if (!servo_ready_) return 0;  // never counted as moved
+        const std::uint32_t settle = static_cast<std::uint32_t>(setup_.pins.servo_settle_ms);
+        if (phase_ == Phase::Rest || planned_move_ != unit_.moves_started()) {
+            const ServoPlan plan = servo_plan(unit_.left_mm(), setup_.feeder);
+            if (!plan.ok) return passed;
+            strokes_ = plan.strokes;
+            end_deg_ = plan.end_deg;
+            planned_move_ = unit_.moves_started();
+            phase_ = Phase::ToStart;
+            horn(setup_.feeder.servo_min_deg);
+            since_ = now;
+            return 0;
+        }
+        if (now - since_ < settle) return 0;
+        since_ = now;
+        if (phase_ == Phase::ToStart) { phase_ = Phase::Out; horn(end_deg_); return 0; }
+        if (phase_ == Phase::Out) { phase_ = Phase::Back; horn(setup_.feeder.servo_min_deg); return 0; }
+        if (--strokes_ > 0) { phase_ = Phase::Out; horn(end_deg_); return 0; }
+        board_.servo_pulse(setup_.pins.servo, 0);
+        phase_ = Phase::Rest;
+        return 1000000;
     }
 
     void move() {
@@ -434,6 +629,13 @@ private:
     double pending_mm_ = 0;
     bool forward_ = true;
     bool stall_seen_ = false;
+    enum class Phase { Rest, ToStart, Out, Back };
+    Phase phase_ = Phase::Rest;
+    bool servo_ready_ = false;
+    int strokes_ = 0;
+    double end_deg_ = 0;
+    std::uint32_t since_ = 0;
+    unsigned long planned_move_ = 0;
 };
 
 }  // namespace pnp_feeder

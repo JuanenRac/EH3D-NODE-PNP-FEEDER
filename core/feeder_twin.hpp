@@ -12,6 +12,7 @@
 #include <functional>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "feeder_machine.hpp"
@@ -32,6 +33,17 @@ public:
     std::vector<std::string> requests, answers;
     std::uint32_t source = 0xC0A80001;
     bool can_off = false;
+    // I2C: as the node, the test names the two pins and the feeders sit at i2c_base + address - 1; as a feeder, the test writes i2c_arriving and reads i2c_given
+    int i2c_sda_pin = -1, i2c_scl_pin = -1, i2c_base = 16;
+    bool i2c_hold_clock = false;  // somebody holds SCL low
+    std::map<int, std::vector<std::uint8_t>> i2c_answers;                       // waiting in each feeder to be read
+    std::vector<std::pair<int, std::vector<std::uint8_t>>> i2c_writes;          // address and bytes of every write that was stopped
+    std::vector<std::uint8_t> i2c_arriving;
+    std::vector<std::vector<std::uint8_t>> i2c_given;
+    int slave_address = -1;
+    bool slave_general_call = false;
+    bool servo_works = true;
+    std::map<int, std::vector<std::uint32_t>> servo_pulses;                     // every pulse width set on each pin (0: none)
 
     std::uint32_t now_ms() const override { return static_cast<std::uint32_t>(clock_us_ / 1000u); }
     void sleep_ms(std::uint32_t ms) override {
@@ -41,8 +53,18 @@ public:
     void wait_us(std::uint32_t us) override { clock_us_ += us; }
     void setup_output(int pin, bool level_high) override { outputs[pin] = level_high; }
     void setup_input(int pin, bool pull_up) override { inputs.emplace(pin, pull_up); }
-    void write_digital(int pin, bool level_high) override { outputs[pin] = level_high; }
+    void write_digital(int pin, bool level_high) override {
+        const bool sda_before = line(i2c_sda_pin), scl_before = line(i2c_scl_pin);
+        outputs[pin] = level_high;
+        if (i2c_sda_pin < 0 || (pin != i2c_sda_pin && pin != i2c_scl_pin)) return;
+        const bool sda = line(i2c_sda_pin), scl = line(i2c_scl_pin);
+        if (scl_before && scl && sda_before && !sda) { wire_ = Wire::Address; bits_ = 0; byte_ = 0; written_.clear(); }   // start
+        else if (scl_before && scl && !sda_before && sda) wire_stop();
+        else if (!scl_before && scl) wire_rise();
+        else if (scl_before && !scl) wire_fall();
+    }
     bool read_digital(int pin) override {
+        if (pin >= 0 && (pin == i2c_sda_pin || pin == i2c_scl_pin)) return line(pin);
         const auto in = inputs.find(pin);
         if (in != inputs.end()) return in->second;
         return outputs[pin];
@@ -81,6 +103,21 @@ public:
         return true;
     }
     bool can_bus_off() override { return can_off; }
+    void setup_open_drain(int pin) override { outputs[pin] = true; }
+    bool i2c_slave_begin(int, int, int address, bool general_call) override {
+        slave_address = address;
+        slave_general_call = general_call;
+        return true;
+    }
+    std::vector<std::uint8_t> i2c_slave_take(std::uint32_t wait_ms) override {
+        std::vector<std::uint8_t> out;
+        out.swap(i2c_arriving);
+        if (out.empty() && wait_ms > 0) sleep_ms(wait_ms);
+        return out;
+    }
+    void i2c_slave_give(const std::vector<std::uint8_t>& bytes) override { i2c_given.push_back(bytes); }
+    bool servo_begin(int pin) override { servo_pulses[pin]; return servo_works; }
+    void servo_pulse(int pin, std::uint32_t pulse_us) override { servo_pulses[pin].push_back(pulse_us); }
     void serve(const std::function<std::string(const std::string&, std::uint32_t)>& answer) override {
         while (!requests.empty()) {
             const std::string raw = requests.front();
@@ -90,6 +127,92 @@ public:
     }
 
 private:
+    // ------------------------------------------------------------------------- the two lines of I2C, bit by bit, with the feeders of the chain at the other end
+    enum class Wire { Idle, Address, Write, Read };
+
+    bool line(int pin) const {
+        const auto out = outputs.find(pin);
+        const bool master = out == outputs.end() || out->second;
+        if (pin == i2c_scl_pin) return master && !i2c_hold_clock;
+        return master && slave_sda_;
+    }
+    bool present(int address) const {
+        for (const Unit& u : feeders)
+            if (i2c_base + u.address() - 1 == address) return true;
+        return false;
+    }
+    void wire_rise() {
+        if (wire_ == Wire::Idle) return;
+        if (wire_ == Wire::Read) {
+            if (++bits_ == 9) acked_ = !line(i2c_sda_pin);
+        } else if (bits_ < 8) {
+            byte_ = static_cast<std::uint8_t>((byte_ << 1) | (line(i2c_sda_pin) ? 1 : 0));
+            ++bits_;
+        }
+    }
+    void drive_bit() { slave_sda_ = ((byte_ >> (7 - bits_)) & 1) != 0; }
+    void next_byte() {
+        std::vector<std::uint8_t>& waiting = i2c_answers[target_];
+        byte_ = waiting.empty() ? 0xFF : waiting.front();
+        if (!waiting.empty()) waiting.erase(waiting.begin());
+        bits_ = 0;
+        drive_bit();
+    }
+    void wire_fall() {
+        if (wire_ == Wire::Idle) return;
+        if (wire_ == Wire::Read) {
+            if (bits_ < 8) drive_bit();
+            else if (bits_ == 8) slave_sda_ = true;
+            else if (acked_) next_byte();
+            else wire_ = Wire::Idle;
+            return;
+        }
+        if (bits_ == 8) {  // the ninth clock: acknowledge
+            if (wire_ == Wire::Address) {
+                target_ = byte_ >> 1;
+                reading_ = (byte_ & 1) != 0;
+                heard_ = target_ == 0 || present(target_);
+            } else {
+                written_.push_back(byte_);
+            }
+            slave_sda_ = !heard_;
+            bits_ = 9;
+        } else if (bits_ == 9) {
+            slave_sda_ = true;
+            bits_ = 0;
+            byte_ = 0;
+            if (wire_ == Wire::Address) {
+                if (!heard_) wire_ = Wire::Idle;
+                else if (reading_) { wire_ = Wire::Read; next_byte(); }
+                else wire_ = Wire::Write;
+            }
+        }
+    }
+    void wire_stop() {
+        if (wire_ == Wire::Write && !written_.empty()) {
+            i2c_writes.push_back({target_, written_});
+            Decoder d;
+            d.push(written_);
+            Frame request;
+            while (d.next(request)) {
+                for (Unit& u : feeders) {
+                    const int address = i2c_base + u.address() - 1;
+                    Frame reply;
+                    if ((target_ != 0 && target_ != address) || !u.handle(request, now_ms(), reply)) continue;
+                    const std::vector<std::uint8_t> bytes = encode(reply);
+                    i2c_answers[address].insert(i2c_answers[address].end(), bytes.begin(), bytes.end());
+                }
+            }
+        }
+        wire_ = Wire::Idle;
+        slave_sda_ = true;
+    }
+
+    Wire wire_ = Wire::Idle;
+    int bits_ = 0, target_ = 0;
+    std::uint8_t byte_ = 0;
+    bool slave_sda_ = true, reading_ = false, heard_ = false, acked_ = false;
+    std::vector<std::uint8_t> written_;
     std::uint64_t clock_us_ = 0;
     Decoder to_feeders_;
 };
