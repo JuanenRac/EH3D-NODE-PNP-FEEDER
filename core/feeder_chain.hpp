@@ -221,18 +221,18 @@ public:
             if (r.error == kErrNoAnswer) { give_up(slot_n); o.why = "move_unknown"; } else o.why = error_text(r.error);
             return o;
         }
-        std::uint32_t waited = 0;
+        const std::uint32_t limit = move_limit_ms(s.pitch != 0 ? s.pitch : cfg_.pitch_mm, count);
+        const std::uint32_t started = bus_.now_ms();
         const std::uint32_t poll = 20;
         // the node is busy with this move and its own heartbeat does not run: the other feeders hear it from here, or a long move would send them all to their safe state
         std::uint32_t beat = bus_.now_ms();
         while (s.state == State::Advancing || s.state == State::Retracting) {
-            if (waited >= static_cast<std::uint32_t>(cfg_.advance_timeout_ms)) {
+            if (bus_.now_ms() - started >= limit) {
                 request(static_cast<std::uint8_t>(slot_n), kCmdStop);
                 o.ok = false; o.why = "timeout";
                 return o;
             }
             bus_.wait(poll);
-            waited += poll;
             if (waiting_) waiting_();
             if (halted_) {  // a tape that was stopped is not where it was asked to be, whatever the feeder says now
                 request(static_cast<std::uint8_t>(slot_n), kCmdStatus);
@@ -257,6 +257,14 @@ public:
     }
 
 private:
+    /// How long a move may take: `advance_timeout_ms`, or twice the time its distance (with the repeats of the pocket) needs at the speed of the settings plus a second, when longer.
+    std::uint32_t move_limit_ms(int pitch, int count) const {
+        const double mm = static_cast<double>(pitch) * count + cfg_.max_retries * cfg_.retry_mm;
+        const double needed = mm / cfg_.motion_mm_per_s * 2000.0 + 1000.0;
+        const std::uint32_t set = static_cast<std::uint32_t>(cfg_.advance_timeout_ms);
+        return needed > set ? static_cast<std::uint32_t>(needed) : set;
+    }
+
     /// Stops a feeder that no longer answers: to all first (heard even when its answers are what is lost), then to it on its own.
     void give_up(int slot_n) {
         broadcast(kCmdStop);

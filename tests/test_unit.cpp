@@ -319,6 +319,14 @@ TEST(an_advance_stopped_half_way_counts_off_the_parts_gone_by_and_says_the_posit
     CHECK(r.ctrl.slot(1).state == State::Idle);
 }
 
+TEST(the_longest_advance_is_not_cut_by_the_time_of_fabrication) {
+    Settings s = three_slots();
+    s.pitch_mm = 16;  // eight pitches at 20 mm/s are 6.4 s, more than advance_timeout_ms (5 s)
+    Rig r(s);
+    const Outcome o = r.ctrl.advance(1, 8);
+    CHECK(o.ok && o.why == "ok");
+}
+
 TEST(a_stop_to_all_stops_every_feeder) {
     Settings s = three_slots();
     s.pitch_mm = 16;
@@ -338,6 +346,9 @@ TEST(an_advance_that_does_not_finish_in_time_is_stopped) {
     s.pitch_mm = 16;
     s.advance_timeout_ms = 500;
     Rig r(s);
+    UnitConfig slow = UnitConfig::from(s);
+    slow.motion_mm_per_s = 1.0;  // a feeder far slower than the settings of the node say: its move does not finish in time
+    r.u().unit = Unit(slow, 1);
     Outcome o = r.ctrl.advance(1, 8);
     CHECK(!o.ok && o.why == "timeout");
     CHECK(r.u().unit.fault() == Fault::PositionUnknown);
