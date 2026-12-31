@@ -217,7 +217,10 @@ TEST(the_node_asks_its_feeders_over_the_two_lines_of_i2c) {
     CHECK((board.feeders[0].advances_done()) == (1ul));
     CHECK(board.outputs[4] && board.outputs[5]);  // both lines released
     CHECK(!board.i2c_writes.empty());
-    CHECK((board.i2c_writes[0].first) == (16));
+    CHECK((board.i2c_writes[0].first) == (0));  // the node says stop to all before anything else
+    bool asked_its_feeder = false;
+    for (const auto& write : board.i2c_writes) asked_its_feeder = asked_its_feeder || write.first == 16;
+    CHECK(asked_its_feeder);
 }
 
 TEST(an_old_answer_that_waits_in_a_feeder_is_read_away) {
