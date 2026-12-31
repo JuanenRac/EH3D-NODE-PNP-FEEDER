@@ -375,8 +375,12 @@ void start(const config::Settings& settings) {
     return;
   }
   nodeguard::expect_task("machine");
-  if (xTaskCreate(machine_task, "machine", 12288, run, 5, nullptr) != pdPASS) ESP_LOGE(kTag, "the task of the machine could not be started");
-  else ESP_LOGW(kTag, "the machine part is on as %s. It has never been tried on a board", node ? "the node of the chain" : "a feeder");
+  if (xTaskCreate(machine_task, "machine", 12288, run, 5, nullptr) != pdPASS) {
+    ESP_LOGE(kTag, "the task of the machine could not be started");
+    return;
+  }
+  g_running.store(true);  // from here a restart has to ask the task to stop the chain first
+  ESP_LOGW(kTag, "the machine part is on as %s. It has never been tried on a board", node ? "the node of the chain" : "a feeder");
 }
 
 }  // namespace eh3d::machine

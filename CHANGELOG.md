@@ -17,6 +17,7 @@ All notable changes to this project are documented here.
 - **A feeder that restarts no longer advances with the pitch of fabrication unnoticed:** the node sends again the pitch that was set by an order before every advance. The node keeps it only while it runs.
 - **A move stopped half way no longer looks like nothing happened:** the parts that went by are counted off and the feeder holds `FDR-P01` (position unknown) until it is acknowledged. A feeder that loses power in a move still cannot say it.
 - **A long advance is no longer cut by the time of fabrication:** the limit of an advance grows with its distance and the speed, and is measured with the clock.
+- **A restart really waits for the machine to be stopped:** the flag that says the task of the machine runs was never set, so no restart asked it to stop anything.
 
 None of this has run on a board.
 

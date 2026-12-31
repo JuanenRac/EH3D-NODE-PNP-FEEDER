@@ -44,6 +44,10 @@ class BaseTests(unittest.TestCase):
             self.assertIn(f"| {total} |", text, name)
             self.assertGreaterEqual(len(re.findall(rf"(?<!\d){total}(?!\d)", text)), 5, name)
 
+    def test_a_restart_waits_for_the_task_of_the_machine_that_is_running(self) -> None:
+        board = (ROOT / "main" / "machine_board.cpp").read_text(encoding="utf-8")
+        self.assertIn("g_running.store(true)", board)
+
 
 if __name__ == "__main__":
     unittest.main()
