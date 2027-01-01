@@ -47,6 +47,9 @@ struct FeederRig {
             board.tape_pocket_pin = 18;
             board.tape_step_pin = 7;
             board.tape_steps_per_mm = setup.feeder.steps_per_mm;
+        } else {
+            board.tape_pocket_pin = 18;
+            board.tape_servo_pin = 7;
         }
         begin_chain(board, setup);
         machine.begin();
@@ -149,6 +152,18 @@ TEST(an_advance_over_the_wire_sends_the_steps_of_one_pitch) {
     Frame reply;
     CHECK(d.next(reply));
     CHECK((static_cast<int>(reply.addr)) == (static_cast<int>(kAddrNode)));
+}
+
+TEST(the_motor_keeps_its_current_through_a_whole_advance_and_loses_it_when_stopped) {
+    FeederRig r(kFeeder);
+    r.run(2);
+    r.order(kCmdAdvance, {8});  // 32 mm: about a second, sent in many pieces
+    r.run(10);
+    CHECK(r.machine.unit().state() == State::Advancing);
+    CHECK(!r.board.outputs[15]);  // active low: still enabled between two pieces
+    r.order(kCmdStop);
+    r.run(3);
+    CHECK(r.board.outputs[15]);
 }
 
 TEST(a_stall_of_the_motor_holds_a_fault) {
@@ -288,6 +303,7 @@ TEST(a_servo_gets_no_pulse_until_an_advance_and_none_after_it) {
 
 TEST(a_long_advance_is_made_in_several_strokes_and_the_pocket_is_looked_at_after_them) {
     FeederRig r(kServo);
+    r.board.tape_pocket_pin = -1;
     r.board.inputs[18] = false;  // no pocket
     r.order(kCmdAdvance, {8});   // 32 mm: 288 degrees, four strokes of 72
     r.run(2500);                 // the four strokes are on their way: nothing has been judged yet
@@ -299,6 +315,21 @@ TEST(a_long_advance_is_made_in_several_strokes_and_the_pocket_is_looked_at_after
     CHECK(r.machine.unit().fault() == Fault::NoPocket);
     CHECK((r.board.servo_pulses[7][1]) == (1400u));
     CHECK((r.board.servo_pulses[7].back()) == (0u));
+}
+
+TEST(a_servo_advance_whose_tape_does_not_move_is_not_counted) {
+    FeederRig r(kServo);
+    r.board.tape_pocket_pin = -1;  // the sensor goes on seeing the hole it was on
+    r.order(kCmdSetCount, {0, 100});
+    r.run(2);
+    r.order(kCmdAdvance, {1});
+    for (int i = 0; i < 8; ++i) {
+        r.order(kCmdStatus);
+        r.run(1000);
+    }
+    CHECK((r.machine.unit().advances_done()) == (0ul));
+    CHECK((r.machine.unit().remaining()) == (100));
+    CHECK(r.machine.unit().fault() == Fault::NoPocket);
 }
 
 TEST(a_stop_takes_the_pulse_off_the_servo) {

@@ -70,7 +70,8 @@ public:
     }
 
     /// Moves the tape `mm` millimetres. A distance that is not a positive number, or needs more steps than the limit, is refused with nothing sent; a stall stops the move at once.
-    MoveResult move(double mm, bool forward) {
+    /// With `release` false the motor keeps its current afterwards, for a caller that sends one advance in several pieces and releases it itself; a stall releases it anyway.
+    MoveResult move(double mm, bool forward, bool release = true) {
         MoveResult r;
         if (!std::isfinite(mm) || !(mm > 0.0)) { r.why = "bad_distance"; return r; }
         const double want = std::floor(mm * steps_per_mm_ + 0.5);
@@ -86,7 +87,7 @@ public:
             ++r.steps;
             r.time_us += period;
         }
-        port_.set_enable(false);  // no holding current: a feeder that is not moving does not heat
+        if (release || r.stalled) port_.set_enable(false);  // no holding current: a feeder that is not moving does not heat
         r.mm = static_cast<double>(r.steps) / steps_per_mm_;
         r.ok = !r.stalled;
         r.why = r.stalled ? "stalled" : "";
