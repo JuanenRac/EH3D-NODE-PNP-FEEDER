@@ -51,6 +51,7 @@ public:
     int tape_pocket_pin = -1, tape_step_pin = -1;
     double tape_steps_per_mm = 80.0, tape_pitch_mm = 4.0, tape_window_mm = 0.4;
     long tape_held_at = -1;  // the pulse at which the tape stops following the motor (-1: it follows)
+    int tape_servo_pin = -1;  // for a tape pushed by a servo instead of a motor: no hole is seen while the horn is away from its low end
     std::map<int, std::vector<std::uint32_t>> servo_pulses;                     // every pulse width set on each pin (0: none)
 
     std::uint32_t now_ms() const override { return static_cast<std::uint32_t>(clock_us_ / 1000u); }
@@ -74,6 +75,10 @@ public:
     bool read_digital(int pin) override {
         if (pin >= 0 && (pin == i2c_sda_pin || pin == i2c_scl_pin)) return line(pin);
         if (pin >= 0 && pin == tape_pocket_pin) {
+            if (tape_servo_pin >= 0) {
+                const std::vector<std::uint32_t>& widths = servo_pulses[tape_servo_pin];
+                return widths.empty() || widths.back() <= 1000u;  // 1000 us: the low end of the default settings, 0: no pulse
+            }
             long n = pulses.count(tape_step_pin) != 0 ? pulses[tape_step_pin] : 0;
             if (tape_held_at >= 0 && n > tape_held_at) n = tape_held_at;
             const double at = std::fmod(static_cast<double>(n) / tape_steps_per_mm, tape_pitch_mm);

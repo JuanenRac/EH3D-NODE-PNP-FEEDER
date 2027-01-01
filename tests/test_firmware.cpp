@@ -339,6 +339,7 @@ TEST(a_request_that_is_too_long_cut_short_or_with_a_body_is_refused_with_its_sta
     CHECK(serve_http(r.node, "POST /api/feeder/stop HTTP/1.1\r\nContent-Length: 2\r\n\r\n{}").rfind("HTTP/1.1 400", 0) == 0);  // a body
     CHECK(serve_http(r.node, "GET /api/nothing HTTP/1.1\r\n\r\n").rfind("HTTP/1.1 404", 0) == 0);
     CHECK(serve_http(r.node, "POST /api/status HTTP/1.1\r\n\r\n").rfind("HTTP/1.1 405", 0) == 0);
+    CHECK(std::string(status_text(429)) == "Too Many Requests");
 }
 
 TEST(the_settings_in_storage_are_read_and_a_text_that_cannot_be_read_gives_the_defaults) {

@@ -109,6 +109,21 @@ TEST(a_new_spool_clears_the_empty_state) {
     CHECK(r.ctrl.slot(1).state == State::Idle);
 }
 
+TEST(one_missing_reading_of_the_tape_is_cleared_by_an_acknowledgement) {
+    Unit u(UnitConfig::from(Settings()), 1);
+    Sensors s;
+    s.tape_present = false;
+    u.tick(1000, 10, s);
+    CHECK(u.state() == State::Empty);
+    s.tape_present = true;
+    u.tick(1010, 10, s);
+    Frame ack;
+    ack.addr = 1; ack.cmd = kCmdAck; ack.seq = 1;
+    Frame reply;
+    CHECK(u.handle(ack, 1020, reply));
+    CHECK(u.state() == State::Idle);
+}
+
 TEST(a_jam_holds_a_fault_and_three_in_a_row_disable_the_feeder) {
     Rig r(three_slots());
     r.u().tape.jammed = true;

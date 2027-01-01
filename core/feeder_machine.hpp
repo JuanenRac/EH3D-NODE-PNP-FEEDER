@@ -546,10 +546,8 @@ public:
         watch_move();
         Sensors sensors = reader_.read();
         if (stall_seen_) { sensors.stalled = true; stall_seen_ = false; }
-        if (!servo()) {
-            if (!sensors.pocket_found) pocket_left_ = true;
-            sensors.pocket_never_left = !pocket_left_;
-        }
+        if (!sensors.pocket_found) pocket_left_ = true;
+        sensors.pocket_never_left = !pocket_left_;
         if (servo()) {
             unit_.tick(now, stroke(now, passed), sensors);
         } else {
@@ -570,6 +568,7 @@ public:
         Frame reply;
         unit_.handle(f, board_.now_ms(), reply);
         pending_mm_ = 0;
+        motor_held_ = false;
         if (servo()) board_.servo_pulse(setup_.pins.servo, 0); else set_enable(false);
     }
     bool moving() const { return unit_.state() == State::Advancing || unit_.state() == State::Retracting; }
@@ -609,11 +608,11 @@ private:
 
     /// A new move starts: the driver is told its set-up again (one that lost its supply is back at its own values) and the watch of the pocket starts over.
     void watch_move() {
-        if (servo() || watched_move_ == unit_.moves_started()) return;
+        if (watched_move_ == unit_.moves_started()) return;
         watched_move_ = unit_.moves_started();
         pocket_left_ = false;
         steps_since_look_ = 0;
-        if (setup_.pins.motor_uart_addr >= 0) set_up_driver();
+        if (!servo() && setup_.pins.motor_uart_addr >= 0) set_up_driver();
     }
 
     /// A sensor with no pin is one whose check is off (load_machine asks for every other one).
@@ -690,6 +689,8 @@ private:
     void move() {
         const double step = unit_.step_mm();
         const State state = unit_.state();
+        // the motor holds its current from the first piece of an advance to the last one, and lets it go as soon as the unit is not moving (done, stopped, held or silent node)
+        if (motor_held_ && state != State::Advancing && state != State::Retracting) { set_enable(false); motor_held_ = false; }
         // the part of a step that is left over is kept for the next advance: with 53.33 steps a millimetre, dropping it loses a millimetre every couple of hundred advances
         if (state == State::Fault || state == State::Disabled || state == State::Safe) { pending_mm_ = 0; return; }
         if (step != 0.0 && forward_ != (step > 0)) pending_mm_ = 0;
@@ -697,8 +698,9 @@ private:
         if (step != 0.0) forward_ = step > 0;
         const double whole = std::floor(pending_mm_ * setup_.feeder.steps_per_mm + 1e-6);
         if (whole < 1.0) return;
-        const MoveResult result = motor_.move(whole / setup_.feeder.steps_per_mm, forward_);
+        const MoveResult result = motor_.move(whole / setup_.feeder.steps_per_mm, forward_, false);
         pending_mm_ -= result.mm;
+        motor_held_ = !result.stalled;
         if (result.stalled) { stall_seen_ = true; pending_mm_ = 0; }
     }
 
@@ -717,6 +719,7 @@ private:
     double pending_mm_ = 0;
     bool forward_ = true;
     bool stall_seen_ = false;
+    bool motor_held_ = false;  // the motor keeps its current between two pieces of one advance
     bool pocket_left_ = false;
     int steps_since_look_ = 0;
     unsigned long watched_move_ = 0;

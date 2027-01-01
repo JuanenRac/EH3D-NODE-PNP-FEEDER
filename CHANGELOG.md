@@ -6,6 +6,9 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **A servo feeder checks that the tape moved too:** the pocket sensor has to leave its hole during the advance, as on a stepper feeder; a tape that stays ends in `FDR-J02` (no pocket) and nothing is counted. Checked only on the simulated board.
+- **The motor keeps its current through a whole advance:** it was released after every 20 ms piece, about fifty times in one advance, which let the sprocket move back. It is still released when the advance ends, on a stop, a fault or a silent node.
+- **A feeder left `empty` by one bad reading comes back with an acknowledgement** when the tape is there; a reel that ran out still needs its new count.
 - **A tape that does not move is no longer counted as advanced:** a stepper feeder has to see the pocket sensor leave its hole during the advance, the driver is told the speed below which it signals a stall (and is told its set-up again before every advance), `pin_motor_diag` is required and `motor_stall_threshold = 0` is refused. A settings text of a stepper feeder without `pin_motor_diag` now drives nothing.
 - **The end of an advance is judged after the last step has left:** the pocket was looked at with up to 20 ms of tape still to move, which failed good advances at 30 mm/s and above and lost a stall on the last piece.
 - **A stop no longer answers `ok` when no feeder heard it:** each feeder is asked on its own; without every confirmation the answer is `503`, the heartbeat goes silent so that the missed one stops by itself and no advance is taken for that time.
@@ -24,6 +27,11 @@ All notable changes to this project are documented here.
 - **The manual and the wiring guide describe what exists**, in the eight languages: the web panel, the port of the machine (8080) and the proposed pins of a feeder.
 
 None of this has run on a board.
+
+### Security
+
+- **The setup code is printed on the USB console only:** the reminder of a node with no user was written to the log, which the panel shows to accounts that only look.
+- The port of the machine names the answer `429` (`Too Many Requests`) instead of `Error`.
 
 ## [0.1.0] - I2C and servo feeders, off by default
 
