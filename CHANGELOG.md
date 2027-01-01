@@ -4,6 +4,27 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A tape that does not move is no longer counted as advanced:** a stepper feeder has to see the pocket sensor leave its hole during the advance, the driver is told the speed below which it signals a stall (and is told its set-up again before every advance), `pin_motor_diag` is required and `motor_stall_threshold = 0` is refused. A settings text of a stepper feeder without `pin_motor_diag` now drives nothing.
+- **The end of an advance is judged after the last step has left:** the pocket was looked at with up to 20 ms of tape still to move, which failed good advances at 30 mm/s and above and lost a stall on the last piece.
+- **A stop no longer answers `ok` when no feeder heard it:** each feeder is asked on its own; without every confirmation the answer is `503`, the heartbeat goes silent so that the missed one stops by itself and no advance is taken for that time.
+- **A tension sensor that cannot be read stops the feeder** (`FDR-T03`) instead of keeping the value of fabrication.
+- **A restart stops the machine first:** every restart made on purpose stops the chain and the motor, the periodic one waits for a move to end, and a node that starts sends a stop before anything else.
+- **The part of a step left over after an advance is kept for the next one**, so a number of steps per millimetre that is not whole no longer drifts.
+- **The CAN bus comes back after a bus-off:** the controller is asked to recover, with a growing wait, the node looks for its feeders again and counts the tries (`bus_recoveries`).
+- **A feeder that stops answering in the middle of an advance is told to stop**, and the answer is `move_unknown` instead of `no_answer`, so that the order is not simply repeated. A feeder also takes at most 10 ms of tape in one turn, so that it answers within the wait of the node.
+- **A feeder that restarts no longer advances with the pitch of fabrication unnoticed:** the node sends again the pitch that was set by an order before every advance. The node keeps it only while it runs.
+- **A move stopped half way no longer looks like nothing happened:** the parts that went by are counted off and the feeder holds `FDR-P01` (position unknown) until it is acknowledged. A feeder that loses power in a move still cannot say it.
+- **A long advance is no longer cut by the time of fabrication:** the limit of an advance grows with its distance and the speed, and is measured with the clock.
+- **A restart really waits for the machine to be stopped:** the flag that says the task of the machine runs was never set, so no restart asked it to stop anything.
+- **A new image is confirmed only with the machine part running** when the settings switch it on: after 60 s with the panel up and the node reachable; otherwise the node goes back to the previous image. Not tried on a board.
+- **Connections that say nothing no longer hold up the chain:** the port of the machine takes what has arrived and returns, keeping up to four connections for later turns, so a stop behind them is served. Not measured on a board.
+- **`test.bat` answers with a failure when something fails**, and does not wait for a key when `NOPAUSE` is set.
+- **The manual and the wiring guide describe what exists**, in the eight languages: the web panel, the port of the machine (8080) and the proposed pins of a feeder.
+
+None of this has run on a board.
+
 ## [0.1.0] - I2C and servo feeders, off by default
 
 ### Security

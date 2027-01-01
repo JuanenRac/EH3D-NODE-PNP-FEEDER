@@ -40,6 +40,23 @@ Hasta 32 alimentadores. Con `auto_address` hay además una línea de alimentador
 | Línea de direccionamiento (`auto_address`) | 47 |
 | Botón de parada (`stop_pin`) | 38 |
 
+**Pines propuestos para un alimentador (`role = feeder`), sin verificar en ninguna placa.** Hay que nombrarlos todos antes de que la parte de máquina mueva nada; con motor paso a paso la línea de atasco (`pin_motor_diag`) es obligatoria.
+
+| Señal | GPIO |
+|---|---|
+| Paso (`pin_step`) | 5 |
+| Dirección (`pin_dir`) | 6 |
+| Habilitación del driver (`pin_motor_enable`) | 7 |
+| Línea de atasco del driver (`pin_motor_diag`) | 8 |
+| Línea serie al driver (opcional) (`pin_uart_tx`) | 39 |
+| Sensor de tensión (GPIO 1 a 10) (`pin_tension`) | 4 |
+| Sensor de cinta (`pin_tape`) | 40 |
+| Sensor de alveolo (`pin_pocket`) | 41 |
+| Sensor del film (`pin_film`) | 42 |
+| LED de identificación (opcional) (`pin_led`) | — |
+| Direccionamiento entrada / salida (`auto_address`) (`pin_chain_in` / `pin_chain_out`) | — |
+| Señal del servo (en lugar del motor paso a paso) (`pin_servo`) | = `pin_step` |
+
 ## 4. Parada física
 
 - **Botón de parada opcional, desactivado de fábrica.** `stop_input = nc` y `stop_pin = <GPIO>` (de fábrica `off` y `-1`). Conecte un contacto normalmente cerrado (NC) entre ese pin y GND; el pin necesita pull-up (3,3 V). Lazo cerrado: el nodo trabaja. Botón pulsado, cable roto o conector suelto: el nodo se para.

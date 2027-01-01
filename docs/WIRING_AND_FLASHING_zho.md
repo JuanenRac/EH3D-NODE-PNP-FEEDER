@@ -40,6 +40,23 @@
 | 编址线（`auto_address`） | 47 |
 | 停止按钮（`stop_pin`） | 38 |
 
+**供料器（`role = feeder`）的建议引脚，未在任何电路板上验证。** 机器部分驱动任何东西之前必须全部指定；步进电机必须接堵转信号线（`pin_motor_diag`）。
+
+| 信号 | GPIO |
+|---|---|
+| 步进 (`pin_step`) | 5 |
+| 方向 (`pin_dir`) | 6 |
+| 驱动器使能 (`pin_motor_enable`) | 7 |
+| 驱动器堵转信号线 (`pin_motor_diag`) | 8 |
+| 到驱动器的串口线（可选） (`pin_uart_tx`) | 39 |
+| 张力传感器（GPIO 1 到 10） (`pin_tension`) | 4 |
+| 料带传感器 (`pin_tape`) | 40 |
+| 料穴传感器 (`pin_pocket`) | 41 |
+| 盖带传感器 (`pin_film`) | 42 |
+| 识别 LED（可选） (`pin_led`) | — |
+| 编址输入 / 输出（`auto_address`） (`pin_chain_in` / `pin_chain_out`) | — |
+| 舵机信号（代替步进电机） (`pin_servo`) | = `pin_step` |
+
 ## 4. 物理急停
 
 - **可选停止按钮，默认关闭。** `stop_input = nc` 和 `stop_pin = <GPIO>`（出厂为 `off` 和 `-1`）。在该引脚与 GND 之间接常闭（NC）触点，引脚需要上拉（3.3 V）。回路闭合时节点工作；按下按钮、断线或插头脱落时节点停止。

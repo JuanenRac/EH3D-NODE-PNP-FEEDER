@@ -44,6 +44,39 @@ class BaseTests(unittest.TestCase):
             self.assertIn(f"| {total} |", text, name)
             self.assertGreaterEqual(len(re.findall(rf"(?<!\d){total}(?!\d)", text)), 5, name)
 
+    def test_a_restart_waits_for_the_task_of_the_machine_that_is_running(self) -> None:
+        board = (ROOT / "main" / "machine_board.cpp").read_text(encoding="utf-8")
+        self.assertIn("g_running.store(true)", board)
+
+    def test_a_new_image_is_confirmed_only_with_the_machine_part_running(self) -> None:
+        main = (ROOT / "main" / "app_main.cpp").read_text(encoding="utf-8")
+        self.assertIn("image_may_be_confirmed(", main)
+        self.assertIn("eh3d::machine::running()", main)
+
+    def test_the_machine_port_never_waits_for_a_client(self) -> None:
+        board = (ROOT / "main" / "machine_board.cpp").read_text(encoding="utf-8")
+        self.assertIn("port_.serve(*this, answer)", board)
+        self.assertNotIn("SO_RCVTIMEO", board)
+
+    def test_the_test_script_keeps_the_exit_code_of_a_failure(self) -> None:
+        script = (ROOT / "test.bat").read_text(encoding="utf-8")
+        self.assertNotIn("|| goto :end", script)
+        self.assertIn("exit /b %CODE%", script)
+        self.assertIn("if not defined NOPAUSE pause", script)
+
+    def test_the_manuals_give_the_port_of_the_machine_and_the_guides_every_pin_of_a_feeder(self) -> None:
+        machine = (ROOT / "core" / "feeder_machine.hpp").read_text(encoding="utf-8")
+        port = re.search(r"kDefaultMachinePort = (\d+);", machine).group(1)
+        manuals = sorted((ROOT / "docs").glob("USER_MANUAL*.md"))
+        guides = sorted((ROOT / "docs").glob("WIRING_AND_FLASHING*.md"))
+        self.assertEqual((len(manuals), len(guides)), (8, 8))
+        for manual in manuals:
+            self.assertIn(f"| `port` | `{port}` |", manual.read_text(encoding="utf-8"), manual.name)
+        for guide in guides:
+            text = guide.read_text(encoding="utf-8")
+            for pin in ("pin_step", "pin_dir", "pin_motor_enable", "pin_motor_diag", "pin_tension", "pin_tape", "pin_pocket", "pin_film", "pin_chain_in", "pin_chain_out", "pin_servo"):
+                self.assertIn(pin, text, f"{guide.name}: {pin}")
+
 
 if __name__ == "__main__":
     unittest.main()

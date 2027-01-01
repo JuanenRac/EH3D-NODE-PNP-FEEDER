@@ -61,7 +61,7 @@
         },
         {
           "name": "feeder_machine.hpp",
-          "tree_name": "feeder_machine.hpp motor_uart.hpp feeder_twin.hpp",
+          "tree_name": "feeder_machine.hpp machine_port.hpp motor_uart.hpp feeder_twin.hpp",
           "desc": {
             "en": "the logic over the pins",
             "es": "la lógica sobre los pines",
@@ -320,6 +320,19 @@
             "ja": "模擬基板上のマシン部分",
             "zh": "模拟电路板上的机器部分",
             "pt": "a parte da máquina numa placa simulada"
+          }
+        },
+        {
+          "name": "test_port.cpp",
+          "desc": {
+            "en": "the connections of the machine port, never waited for",
+            "es": "las conexiones del puerto de máquina, sin esperar nunca",
+            "de": "die Verbindungen des Maschinenports, ohne je zu warten",
+            "fr": "les connexions du port machine, sans jamais attendre",
+            "it": "le connessioni della porta macchina, senza mai attendere",
+            "ja": "マシンポートの接続(待たない)",
+            "zh": "机器端口的连接，从不等待",
+            "pt": "as ligações da porta da máquina, sem nunca esperar"
           }
         }
       ],

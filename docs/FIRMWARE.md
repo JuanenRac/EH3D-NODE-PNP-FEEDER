@@ -4,7 +4,7 @@ This firmware carries the administration panel and the network of the node, and 
 
 ## The machine part
 
-In the panel, System page, card "Machine" (administrators; `PUT /api/v1/config` with `machine.enabled`, `machine.config` and `machine.token`): a switch (off), a token of 8 to 64 characters (stored in the node, never read back) and the settings as `key = value` lines: the keys of `feeder.cfg.example` plus the ones below. A change applies after a restart. **If any line has a problem, nothing is driven at all.** All pins default to none; pins of the flash, the PSRAM, USB, the cable chip of `s3-eth` and the boot pins are refused, and so is a pin named twice.
+In the panel, System page, card "Machine" (administrators; `PUT /api/v1/config` with `machine.enabled`, `machine.config` and `machine.token`): a switch (off), a token of 8 to 64 characters (stored in the node, never read back) and the settings as `key = value` lines: the keys of `feeder.cfg.example` plus the ones below. A change applies after a restart. **If any line has a problem, nothing is driven at all.** With `pocket_check` on, a stepper feeder also has to see the pocket sensor leave its hole during an advance: a sensor that sees the same hole all the way is a tape that did not move (a servo feeder is not watched this way). All pins default to none; pins of the flash, the PSRAM, USB, the cable chip of `s3-eth` and the boot pins are refused, and so is a pin named twice.
 
 `role = node` (the default) is the head of the chain: it answers the words of `CONTRACT.md` on its own port (`port`, 8080 unless the settings say otherwise; plain HTTP, with its own token, only for `admin_sources`) and talks to the feeders. `role = feeder` is one feeder of the chain: it moves its motor and reads its sensors, and is not started unless all of them are wired.
 
@@ -15,8 +15,8 @@ In the panel, System page, card "Machine" (administrators; `PUT /api/v1/config` 
 | `pin_i2c_sda`, `pin_i2c_scl` | the two lines of I2C (`bus = i2c`), with pull-up resistors on the bus; the node drives them open drain, a feeder is a slave with a `feeder_address` not above `slots` |
 | `pin_servo`, `servo_pulse_min_us`, `servo_pulse_max_us`, `servo_settle_ms` | feeder with `actuator = servo`: the signal of the servo (50 Hz), the pulse at 0 and at 180 degrees (1000 and 2000 us) and the time given to each end of a stroke (300 ms); the motor pins are then not used |
 | `feeder_address` | feeder: 1 to 32 (not needed with `auto_address`, which needs `pin_chain_in` and `pin_chain_out`) |
-| `pin_step`, `pin_dir`, `pin_motor_enable`, `motor_enable_active_low`, `dir_invert`, `pin_motor_diag` | feeder: the motor and its stall line |
-| `pin_uart_tx`, `motor_uart_addr`, `motor_uart_baud`, `motor_current_pct`, `motor_microsteps`, `motor_stall_threshold` | feeder: the set-up of a TMC2209-class driver over one wire (from the public data sheet; not checked on a driver) |
+| `pin_step`, `pin_dir`, `pin_motor_enable`, `motor_enable_active_low`, `dir_invert`, `pin_motor_diag` | feeder: the motor and its stall line. `pin_motor_diag` is required with `actuator = stepper`: without it a held motor would count as an advance |
+| `pin_uart_tx`, `motor_uart_addr`, `motor_uart_baud`, `motor_current_pct`, `motor_microsteps`, `motor_stall_threshold` | feeder: the set-up of a TMC2209-class driver over one wire (from the public data sheet; not checked on a driver), sent again before every advance. `motor_stall_threshold` 0 is refused with the driver set over the wire: it never signals a stall |
 | `pin_tension` (GPIO 1 to 10), `pin_tape`, `pin_pocket`, `pin_film`, `tape_active_low`, `pocket_active_low`, `film_active_low` | feeder: the sensors (a digital input is pulled towards its idle level) |
 | `pin_led` | feeder: the LED that blinks on identify |
 

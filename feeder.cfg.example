@@ -71,7 +71,7 @@ retract_enabled = 0           # a backward move is refused unless this is on
 # --- the watchdogs and the repeat of the bus ---
 link_lost_ms = 3000           # 200 to 60000: a feeder that hears nothing from the node for this long stops and holds a fault
 server_lost_ms = 15000        # 1000 to 600000: the node that hears nothing from the server for this long stops the chain
-advance_timeout_ms = 5000     # 500 to 60000: an advance that is not finished by then is stopped
+advance_timeout_ms = 5000     # 500 to 60000: an advance that is not finished by then is stopped; one whose distance needs longer is given twice that time and a second
 bus_retries = 2               # 0 to 5: a frame without a good answer is sent again this many times
 offline_after = 3             # 1 to 20: failed exchanges in a row after which a slot is offline
 

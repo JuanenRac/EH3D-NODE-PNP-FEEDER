@@ -16,6 +16,7 @@ Always answered, with or without the token. One line of JSON.
 | `version` | text | the version of the firmware |
 | `slots` | number | the slots of the chain, from the settings |
 | `online` | number | the slots that answered the last time they were asked |
+| `bus_recoveries` | number | times the controller of CAN was asked to come back from a bus-off (0 on the other buses) |
 | `safe` | bool | the node is in its safe state: it stopped the chain because the server was not heard, and moves nothing until a person acknowledges |
 | `safe_reason` | text | `server_lost`, `stop_input`, or `none` |
 | `stop_input` | text | the setting of the stop button: `off` or `nc` |
@@ -57,13 +58,14 @@ Needs the token. One feeder.
 
 They need the token (a node with no token refuses them with `401`). A word that does not fit is a `400` with `{"error":"bad_request","key":"<word>"}`. While the node is in its safe state, every request that moves or changes a feeder is a `409` with `{"error":"safe_state"}`.
 
-* `POST /api/feeder/advance?slot=N[&count=K]` moves the tape K pitches (1 to 8, 1 by default) and answers when the move is over. The answer is `{"ok":true,"why":"ok","slot":N,"feeder":{...}}` or, with `ok` false, `why` says what stopped it: `bad_argument`, `busy`, `fault`, `empty`, `tension`, `disabled`, `safe_state`, `stopped` (a stop was given while the tape moved), `timeout` (the move did not finish within `advance_timeout_ms` and was stopped), `offline` or `no_answer`. `offline` and `no_answer` are `503`, the rest `409`.
+* `POST /api/feeder/advance?slot=N[&count=K]` moves the tape K pitches (1 to 8, 1 by default) and answers when the move is over. The answer is `{"ok":true,"why":"ok","slot":N,"feeder":{...}}` or, with `ok` false, `why` says what stopped it: `bad_argument`, `busy`, `fault`, `empty`, `tension`, `disabled`, `safe_state`, `stopped` (a stop was given while the tape moved), `timeout` (the move did not finish within `advance_timeout_ms`, or within twice the time its distance needs plus a second when that is longer, and was stopped), `offline`, `no_answer` or `move_unknown` (the feeder stopped answering: it was told to stop, and the tape may or may not have moved; look before asking again). `offline`, `no_answer` and `move_unknown` are `503`, the rest `409`.
 * `POST /api/feeder/retract?slot=N[&count=K]` the same backwards; `retract_off` unless the setting `retract_enabled` is on.
 * `POST /api/feeder/identify?slot=N` the feeder blinks its LED and gives its firmware version.
 * `POST /api/feeder/count?slot=N&n=K` says how many advances are left in the tape (0 to 65534).
 * `POST /api/feeder/pitch?slot=N&mm=P` sets the pitch of one feeder (2, 4, 8, 12 or 16), when it is still.
 * `POST /api/feeder/ack?slot=N[&reenable=1]` clears a fault whose cause is gone (`still_active` while it is there); `reenable=1` is needed for a feeder disabled by too many faults. Without a slot it clears the safe state of the node (`cleared`, or `not_held`).
 * `POST /api/feeder/stop` stops every feeder at once, also while an advance is waited for. It is the one order that is taken with no token (setting `open_stop`, on by default, because a stop only makes the node safer), at most once every `open_stop_gap_ms` (250 by default; a stop that comes sooner is a `429` with `too_many_requests`); a stop with no token does not count as hearing the server, so the silence of the server goes on being watched. With `open_stop` off it needs the token like the others. A stop with the token is never limited.
+* The stop to all is not answered on the chain, so the node then tells every feeder it has heard on its own. `200` `{"ok":true}` means that at least one was asked and all of them answered that they are still. Else the answer is `503` `{"ok":false,"why":"unconfirmed","unconfirmed":[slots]}` (or `"why":"no_feeder"` when none was ever heard), the node sends no greeting for `link_lost_ms` and a half second so that a feeder that missed the order stops by itself, and an advance asked in that time is `409` with `stop_unconfirmed`.
 * While an advance is waited for, reads are answered and `POST /api/feeder/stop` is carried out; any other order answers `409` with `busy`. The transport has to hand the node what arrives in that time (`Bus::listen`).
 * A request line without its HTTP version is a line cut short and answers `400`, and so does a field that is named and cannot be read (`slot=`, `count=`): it is never taken as left out.
 * `POST /api/discover` asks every slot again who is there.
@@ -101,9 +103,11 @@ A feeder that holds a fault moves nothing until it is acknowledged, and it is ac
 | `FDR-J02` | the pocket was not found after the advance and its small repeat moves |
 | `FDR-T01` | the tape is slack |
 | `FDR-T02` | the tape is too tight |
+| `FDR-T03` | the tension sensor gives no reading that can be trusted (none since power-up, or three bad ones in a row): the tape is not moved |
 | `FDR-F01` | the cover film is not peeled |
 | `FDR-L01` | the feeder heard nothing from the node for `link_lost_ms`: it stopped and holds the safe state |
 | `FDR-D01` | disabled by too many faults |
+| `FDR-P01` | an advance or a retract was stopped after the tape had moved: the whole parts that went by are counted off, and the position of the tape is unknown until a person has looked at it and acknowledged |
 
 ## The safe state
 

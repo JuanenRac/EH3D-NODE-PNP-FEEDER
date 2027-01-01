@@ -77,6 +77,13 @@ struct Reply {
     int attempts = 0;
 };
 
+/// What a stop to all reached: the slots that answered that they are still, and those that did not.
+struct HaltResult {
+    int asked = 0;
+    std::vector<int> unconfirmed;
+    bool confirmed() const { return asked > 0 && unconfirmed.empty(); }
+};
+
 struct Outcome {
     bool ok = false;
     std::string why = "ok";   // ok, or the text of the refusal, or timeout
@@ -85,7 +92,8 @@ struct Outcome {
 
 class Controller {
 public:
-    Controller(Bus& bus, const Settings& settings) : bus_(bus), cfg_(settings), slots_(static_cast<std::size_t>(settings.slots) + 1) {}
+    Controller(Bus& bus, const Settings& settings)
+        : bus_(bus), cfg_(settings), slots_(static_cast<std::size_t>(settings.slots) + 1), asked_pitch_(static_cast<std::size_t>(settings.slots) + 1, 0) {}
 
     const SlotInfo& slot(int n) const { return slots_[static_cast<std::size_t>(n)]; }
     int slot_count() const { return cfg_.slots; }
@@ -96,10 +104,20 @@ public:
     /// What to do each time an advance has waited a little (the node listens and keeps its watch over the server).
     void while_waiting(std::function<void()> fn) { waiting_ = std::move(fn); }
 
-    /// Stops every feeder at once, and ends an advance that is being waited for.
-    void halt() {
+    /// Stops every feeder at once, and ends an advance that is being waited for. A stop to all is not answered, so every feeder that was ever heard is then told on its own, and
+    /// its answer is what says that it is still.
+    HaltResult halt() {
         halted_ = true;
         broadcast(kCmdStop);
+        HaltResult result;
+        for (int n = 1; n <= cfg_.slots; ++n) {
+            const SlotInfo& s = slots_[static_cast<std::size_t>(n)];
+            if (!s.seen && !s.online) continue;
+            ++result.asked;
+            const Reply r = request(static_cast<std::uint8_t>(n), kCmdStop);
+            if (!r.ok || s.state == State::Advancing || s.state == State::Retracting) result.unconfirmed.push_back(n);
+        }
+        return result;
     }
 
     /// One command to one feeder, sent again up to `bus_retries` times when nothing good comes back.
@@ -129,6 +147,7 @@ public:
             r.ok = true;
             note(addr, true);
             update(addr, got);
+            if (cmd == kCmdSetPitch && addr >= 1 && addr <= cfg_.slots && payload.size() == 1) asked_pitch_[addr] = payload[0];
             return r;
         }
         r.error = kErrNoAnswer;
@@ -189,20 +208,31 @@ public:
         SlotInfo& s = slots_[static_cast<std::size_t>(slot_n)];
         if (!s.online) { o.ok = false; o.why = "offline"; return o; }
         halted_ = false;
+        // a feeder keeps its pitch only while it has power: the one that was asked for is said again before every move
+        const std::uint8_t pitch = asked_pitch_[static_cast<std::size_t>(slot_n)];
+        if (pitch != 0) {
+            const Reply set = request(static_cast<std::uint8_t>(slot_n), kCmdSetPitch, {pitch});
+            if (!set.ok) { o.ok = false; o.why = error_text(set.error); return o; }
+        }
         Reply r = request(static_cast<std::uint8_t>(slot_n), backward ? kCmdRetract : kCmdAdvance, {static_cast<std::uint8_t>(count)});
-        if (!r.ok) { o.ok = false; o.why = error_text(r.error); return o; }
-        std::uint32_t waited = 0;
+        if (!r.ok) {
+            o.ok = false;
+            // no answer does not say the order was not taken: the tape is stopped, and nobody is told that it did not move
+            if (r.error == kErrNoAnswer) { give_up(slot_n); o.why = "move_unknown"; } else o.why = error_text(r.error);
+            return o;
+        }
+        const std::uint32_t limit = move_limit_ms(s.pitch != 0 ? s.pitch : cfg_.pitch_mm, count);
+        const std::uint32_t started = bus_.now_ms();
         const std::uint32_t poll = 20;
         // the node is busy with this move and its own heartbeat does not run: the other feeders hear it from here, or a long move would send them all to their safe state
         std::uint32_t beat = bus_.now_ms();
         while (s.state == State::Advancing || s.state == State::Retracting) {
-            if (waited >= static_cast<std::uint32_t>(cfg_.advance_timeout_ms)) {
+            if (bus_.now_ms() - started >= limit) {
                 request(static_cast<std::uint8_t>(slot_n), kCmdStop);
                 o.ok = false; o.why = "timeout";
                 return o;
             }
             bus_.wait(poll);
-            waited += poll;
             if (waiting_) waiting_();
             if (halted_) {  // a tape that was stopped is not where it was asked to be, whatever the feeder says now
                 request(static_cast<std::uint8_t>(slot_n), kCmdStatus);
@@ -213,7 +243,7 @@ public:
                 broadcast(kCmdPing);
                 beat = bus_.now_ms();
             }
-            if (!request(static_cast<std::uint8_t>(slot_n), kCmdStatus).ok) { o.ok = false; o.why = "no_answer"; return o; }
+            if (!request(static_cast<std::uint8_t>(slot_n), kCmdStatus).ok) { give_up(slot_n); o.ok = false; o.why = "move_unknown"; return o; }
         }
         switch (s.state) {
             case State::Idle: o.ok = true; o.why = "ok"; break;
@@ -227,6 +257,20 @@ public:
     }
 
 private:
+    /// How long a move may take: `advance_timeout_ms`, or twice the time its distance (with the repeats of the pocket) needs at the speed of the settings plus a second, when longer.
+    std::uint32_t move_limit_ms(int pitch, int count) const {
+        const double mm = static_cast<double>(pitch) * count + cfg_.max_retries * cfg_.retry_mm;
+        const double needed = mm / cfg_.motion_mm_per_s * 2000.0 + 1000.0;
+        const std::uint32_t set = static_cast<std::uint32_t>(cfg_.advance_timeout_ms);
+        return needed > set ? static_cast<std::uint32_t>(needed) : set;
+    }
+
+    /// Stops a feeder that no longer answers: to all first (heard even when its answers are what is lost), then to it on its own.
+    void give_up(int slot_n) {
+        broadcast(kCmdStop);
+        request(static_cast<std::uint8_t>(slot_n), kCmdStop);
+    }
+
     /// True when something answers a ping on this address (asked up to `bus_retries` + 1 times; no state is changed).
     bool probe(std::uint8_t addr) {
         Frame f;
@@ -285,6 +329,7 @@ private:
     Bus& bus_;
     Settings cfg_;
     std::vector<SlotInfo> slots_;
+    std::vector<std::uint8_t> asked_pitch_;  // the pitch set by an order on each slot (0: none)
     std::function<void()> waiting_;
     bool halted_ = false;
     std::uint8_t seq_ = 0;

@@ -265,6 +265,68 @@ TEST(a_feeder_that_loses_the_node_stops_the_tape_and_holds_the_safe_state) {
     CHECK(r.ctrl.slot(1).state == State::Idle);
 }
 
+namespace {
+
+/// A chain whose answers are lost from the moment an advance was accepted: the frames still reach the feeders.
+struct MuteAfterAdvance : SimChain {
+    using SimChain::SimChain;
+    bool mute = false;
+    std::vector<std::uint8_t> exchange(const std::vector<std::uint8_t>& request, std::uint32_t timeout_ms) override {
+        std::vector<std::uint8_t> back = SimChain::exchange(request, timeout_ms);
+        if (mute) return {};
+        Decoder d;
+        d.push(request);
+        Frame f;
+        if (d.next(f) && f.cmd == kCmdAdvance) mute = true;
+        return back;
+    }
+};
+
+}  // namespace
+
+TEST(a_feeder_that_stops_answering_in_a_move_is_told_to_stop_and_the_move_is_unknown) {
+    Settings s = three_slots();
+    s.pitch_mm = 16;
+    MuteAfterAdvance chain(s, 1);
+    Controller ctrl(chain, s);
+    CHECK(ctrl.discover() == 3);
+    const Outcome o = ctrl.advance(1, 8);
+    CHECK(!o.ok && o.why == "move_unknown");
+    CHECK(chain.unit(1).unit.state() != State::Advancing);
+    CHECK(chain.unit(1).tape.pos_mm < 128.0);
+}
+
+TEST(a_feeder_that_restarted_gets_back_the_pitch_that_was_asked_for) {
+    const Settings s = three_slots();
+    Rig r(s);
+    CHECK(r.ctrl.request(1, kCmdSetPitch, {8}).ok);
+    r.u().unit = Unit(UnitConfig::from(s), 1);  // the feeder lost its power: it is back at the pitch of the settings
+    CHECK((r.u().unit.pitch_mm()) == (4));
+    CHECK(r.ctrl.advance(1, 1).ok);
+    CHECK((r.u().unit.pitch_mm()) == (8));
+}
+
+TEST(an_advance_stopped_half_way_counts_off_the_parts_gone_by_and_says_the_position_is_unknown) {
+    Rig r(three_slots());
+    CHECK(r.ctrl.request(1, kCmdSetCount, {0, 100}).ok);
+    CHECK(r.ctrl.request(1, kCmdAdvance, {8}).ok);  // 32 mm
+    r.chain.wait(700);                              // about 14 mm: three holes and part of another
+    r.ctrl.broadcast(kCmdStop);
+    CHECK(r.u().unit.state() == State::Fault && r.u().unit.fault() == Fault::PositionUnknown);
+    CHECK(r.u().unit.remaining() < 100 && r.u().unit.remaining() > 92);
+    CHECK(!r.ctrl.request(1, kCmdAdvance, {1}).ok);  // until a person has looked
+    CHECK(r.ctrl.request(1, kCmdAck).ok);
+    CHECK(r.ctrl.slot(1).state == State::Idle);
+}
+
+TEST(the_longest_advance_is_not_cut_by_the_time_of_fabrication) {
+    Settings s = three_slots();
+    s.pitch_mm = 16;  // eight pitches at 20 mm/s are 6.4 s, more than advance_timeout_ms (5 s)
+    Rig r(s);
+    const Outcome o = r.ctrl.advance(1, 8);
+    CHECK(o.ok && o.why == "ok");
+}
+
 TEST(a_stop_to_all_stops_every_feeder) {
     Settings s = three_slots();
     s.pitch_mm = 16;
@@ -273,7 +335,7 @@ TEST(a_stop_to_all_stops_every_feeder) {
     CHECK(r.ctrl.request(2, kCmdAdvance, {8}).ok);
     r.chain.wait(300);
     r.ctrl.broadcast(kCmdStop);
-    CHECK(r.u(1).unit.state() == State::Idle && r.u(2).unit.state() == State::Idle);
+    CHECK(r.u(1).unit.fault() == Fault::PositionUnknown && r.u(2).unit.fault() == Fault::PositionUnknown);
     double p1 = r.u(1).tape.pos_mm;
     r.chain.wait(500);
     CHECK(near(r.u(1).tape.pos_mm, p1));
@@ -284,9 +346,12 @@ TEST(an_advance_that_does_not_finish_in_time_is_stopped) {
     s.pitch_mm = 16;
     s.advance_timeout_ms = 500;
     Rig r(s);
+    UnitConfig slow = UnitConfig::from(s);
+    slow.motion_mm_per_s = 1.0;  // a feeder far slower than the settings of the node say: its move does not finish in time
+    r.u().unit = Unit(slow, 1);
     Outcome o = r.ctrl.advance(1, 8);
     CHECK(!o.ok && o.why == "timeout");
-    CHECK(r.u().unit.state() == State::Idle);
+    CHECK(r.u().unit.fault() == Fault::PositionUnknown);
 }
 
 TEST(a_lost_or_damaged_frame_is_sent_again_and_the_run_is_the_same_every_time) {

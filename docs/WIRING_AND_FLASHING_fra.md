@@ -40,6 +40,23 @@ Jusqu'à 32 distributeurs. Avec `auto_address`, une ligne de plus va d'un distri
 | Ligne d'adressage (`auto_address`) | 47 |
 | Bouton d'arrêt (`stop_pin`) | 38 |
 
+**Broches proposées pour un alimentateur (`role = feeder`), vérifiées sur aucune carte.** Elles doivent toutes être nommées avant que la partie machine ne commande quoi que ce soit ; avec un moteur pas à pas, la ligne de blocage (`pin_motor_diag`) est obligatoire.
+
+| Signal | GPIO |
+|---|---|
+| Pas (`pin_step`) | 5 |
+| Sens (`pin_dir`) | 6 |
+| Validation du pilote (`pin_motor_enable`) | 7 |
+| Ligne de blocage du pilote (`pin_motor_diag`) | 8 |
+| Ligne série vers le pilote (facultative) (`pin_uart_tx`) | 39 |
+| Capteur de tension (GPIO 1 à 10) (`pin_tension`) | 4 |
+| Capteur de bande (`pin_tape`) | 40 |
+| Capteur d'alvéole (`pin_pocket`) | 41 |
+| Capteur du film (`pin_film`) | 42 |
+| LED d'identification (facultative) (`pin_led`) | — |
+| Adressage entrée / sortie (`auto_address`) (`pin_chain_in` / `pin_chain_out`) | — |
+| Signal du servo (à la place du moteur pas à pas) (`pin_servo`) | = `pin_step` |
+
 ## 4. Arrêt physique
 
 - **Bouton d'arrêt facultatif, désactivé par défaut.** `stop_input = nc` et `stop_pin = <GPIO>` (`off` et `-1` d'origine). Câblez un contact normalement fermé (NC) entre cette broche et GND ; la broche demande un pull-up (3,3 V). Boucle fermée : le nœud travaille. Bouton enfoncé, fil coupé ou connecteur débranché : le nœud s'arrête.

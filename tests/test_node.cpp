@@ -251,7 +251,7 @@ TEST(a_stop_over_http_stops_the_chain) {
     r.node.controller().request(1, kCmdAdvance, {8});
     r.chain.wait(300);
     CHECK(r.post("/api/feeder/stop").status == 200);
-    CHECK(r.chain.unit(1).unit.state() == State::Idle);
+    CHECK(r.chain.unit(1).unit.fault() == Fault::PositionUnknown);
 }
 
 TEST(the_status_says_the_server_time_of_the_settings_with_or_without_the_token) {
@@ -426,7 +426,7 @@ TEST(a_stop_given_while_a_tape_moves_stops_it_and_the_advance_is_not_answered_as
     CHECK(chain.got.status == 200);
     CHECK(a.status == 409 && parse(a.body, v) && v.string_or("why", "") == "stopped");
     CHECK(chain.unit(1).tape.pos_mm < 10.0);
-    CHECK(chain.unit(1).unit.state() == State::Idle);
+    CHECK(chain.unit(1).unit.fault() == Fault::PositionUnknown);
 }
 
 TEST(another_order_while_a_tape_moves_is_busy) {

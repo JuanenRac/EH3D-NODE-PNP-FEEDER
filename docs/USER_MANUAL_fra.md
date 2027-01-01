@@ -22,7 +22,7 @@ Avec `auto_address`, une autre ligne va d'alimentateur en alimentateur (simulée
 
 ## Première mise en service
 
-Il n'y a rien à flasher. On peut exécuter aujourd'hui la logique avec son simulateur, sur un ordinateur avec compilateur C++17 et CMake 3.16 ou plus :
+Le firmware peut être écrit sur une carte comme le dit le [guide de câblage et de flashage](WIRING_AND_FLASHING_fra.md) ; il n'a jamais été exécuté sur aucune. Ce qui a été exécuté est la logique avec son simulateur, sur un ordinateur avec compilateur C++17 et CMake 3.16 ou plus :
 
 ```text
 cmake -S tests -B build/host
@@ -37,11 +37,11 @@ ctest --test-dir build/host --output-on-failure
 
 ## Panneau web
 
-Ce nœud n'a ni panneau web ni écran.
+Le firmware a un panneau web sur le port 80 (HTTPS sur le 443), en huit langues : première mise en service, utilisateurs, réseau, mise à jour signée et partie machine (page Système). Il n'y a pas d'écran. Jamais exécuté sur une carte.
 
 ## Interfaces
 
-La logique du nœud répond à ces requêtes dans le simulateur ; aucun programme serveur ni firmware ne les sert encore. Une ligne JSON par réponse ; jeton en `Authorization: Bearer`. CONTRACT.md liste tous les champs.
+La logique du nœud répond à ces requêtes : dans le simulateur et dans la partie machine du firmware, sur le port 8080 (`port`), qui n'a jamais été exécutée sur une carte. Aucun programme serveur ne les utilise encore. Une ligne JSON par réponse ; jeton en `Authorization: Bearer`. CONTRACT.md liste tous les champs.
 
 | Requête | Signification |
 |---|---|
@@ -69,10 +69,10 @@ Dans `feeder.cfg` ; une valeur fausse est signalée et le défaut reste.
 | Clé | Défaut | Signification |
 |---|---|---|
 | `token` | — | Jeton d'accès. |
-| `port` | `80` | Port HTTP. |
+| `port` | `8080` | Port des ordres de la machine (80 et 443 sont au panneau). |
 | `slots` | `8` | 1 à 32. |
 | `pitch_mm` | `4` | Pas par défaut, mm. |
-| `actuator / steps_per_mm` | `stepper / 80` | `stepper` ou `servo` (servo seulement calculé). |
+| `actuator / steps_per_mm` | `stepper / 80` | `stepper` ou `servo` (un servo se déplace par coups ; jamais essayé sur une carte). |
 | `motion_mm_per_s` | `20` | Vitesse de bande. |
 | `pocket_check / film_check` | `1 / 1` | Contrôler alvéole et film. |
 | `tension_min / tension_max` | `200 / 800` | Plage de tension, unités du capteur. |
@@ -118,7 +118,9 @@ Codes d'auto-contrôle (dans `selfcheck_codes` ; le verdict est `ok`, `warn` ou 
 | `FDR-T02` | Bande trop tendue. |
 | `FDR-F01` | Film non pelé. |
 | `FDR-L01` | Liaison au nœud perdue. |
+| `FDR-T03` | Le capteur de tension est illisible. |
 | `FDR-D01` | Désactivé après trop de défauts. |
+| `FDR-P01` | Une avance a été coupée à mi-course : regardez la bande avant d'acquitter. |
 
 Refus des requêtes :
 

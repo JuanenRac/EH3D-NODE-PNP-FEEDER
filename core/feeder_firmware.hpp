@@ -43,6 +43,8 @@ public:
     virtual void step(std::uint32_t period_us) = 0;
     /// The stall line of the driver (true while the motor is held by the tape).
     virtual bool stalled() const = 0;
+    /// Called after every pulse: a board that watches a sensor while the motor turns looks here.
+    virtual void stepped() {}
 };
 
 struct MoveResult {
@@ -80,6 +82,7 @@ public:
         for (long i = 0; i < total; ++i) {
             if (port_.stalled()) { r.stalled = true; break; }
             port_.step(period);
+            port_.stepped();
             ++r.steps;
             r.time_us += period;
         }
@@ -110,6 +113,7 @@ public:
 };
 
 constexpr int kTensionSpreadLimit = 300;  // samples of one reading further apart than this say the reading is noise
+constexpr int kTensionBadReadings = 3;     // this many readings in a row that cannot be trusted: the tension is unknown
 
 class SensorReader {
 public:
@@ -135,6 +139,14 @@ public:
             if (tension.back() - tension.front() > kTensionSpreadLimit) noisy_ = true;
             else last_.tension = tension[tension.size() / 2];
         }
+        if (noisy_) {
+            if (bad_streak_ < kTensionBadReadings) ++bad_streak_;
+        } else {
+            bad_streak_ = 0;
+            have_good_ = true;
+        }
+        // before the first good reading there is nothing to keep: the value of fabrication is not a measurement
+        last_.tension_unreadable = !have_good_ || bad_streak_ >= kTensionBadReadings;
         last_.pocket_found = pocket * 2 > n_;
         last_.tape_present = tape * 2 > n_;
         last_.film_clear = film * 2 > n_;
@@ -150,6 +162,8 @@ private:
     int n_;
     Sensors last_;
     bool noisy_ = false;
+    bool have_good_ = false;
+    int bad_streak_ = 0;
     unsigned long bad_ = 0;
 };
 

@@ -28,8 +28,12 @@ extern "C" {
 #include "lwip/sockets.h"
 }
 
+#include <atomic>
+#include <cerrno>
+
 #include "core/admin_sources.hpp"
 #include "core/feeder_machine.hpp"
+#include "core/machine_port.hpp"
 #include "node_guard.hpp"
 
 namespace eh3d::machine {
@@ -58,7 +62,7 @@ IRAM_ATTR bool i2c_received(i2c_slave_dev_handle_t, const i2c_slave_rx_done_even
   return woken == pdTRUE;
 }
 
-class EspBoard : public pnp_feeder::BoardPort {
+class EspBoard : public pnp_feeder::BoardPort, public pnp_feeder::PortSockets {
 public:
   explicit EspBoard(std::string sources) : sources_(std::move(sources)) {}
 
@@ -173,7 +177,14 @@ public:
   }
   bool can_bus_off() override {
     twai_status_info_t status{};
-    return twai_get_status_info(&status) != ESP_OK || status.state == TWAI_STATE_BUS_OFF;
+    return twai_get_status_info(&status) != ESP_OK || status.state != TWAI_STATE_RUNNING;
+  }
+  // After a bus-off the controller is asked to recover; when that is over it is stopped, and has to be started again.
+  void can_recover() override {
+    twai_status_info_t status{};
+    if (twai_get_status_info(&status) != ESP_OK) return;
+    if (status.state == TWAI_STATE_BUS_OFF) twai_initiate_recovery();
+    else if (status.state == TWAI_STATE_STOPPED) twai_start();
   }
 
   void setup_open_drain(int pin) override {
@@ -237,17 +248,34 @@ public:
     ledc_update_duty(LEDC_LOW_SPEED_MODE, kServoChannel);
   }
 
-  void serve(const std::function<std::string(const std::string&, std::uint32_t)>& answer) override {
-    for (int handled = 0; handled < 4 && listener_ >= 0; ++handled) {
-      sockaddr_in peer{};
-      socklen_t length = sizeof peer;
-      const int fd = accept(listener_, reinterpret_cast<sockaddr*>(&peer), &length);
-      if (fd < 0) return;
-      const std::uint32_t source = ntohl(peer.sin_addr.s_addr);
-      if (adminsrc::allowed(source, sources_)) talk(fd, source, answer);
+  // The loop of this task runs the chain and reads the stop button: core/machine_port.hpp never waits for a client, and no socket here does either.
+  void serve(const std::function<std::string(const std::string&, std::uint32_t)>& answer) override { port_.serve(*this, answer); }
+
+  int accept_client(std::uint32_t& source) override {
+    if (listener_ < 0) return -1;
+    sockaddr_in peer{};
+    socklen_t length = sizeof peer;
+    const int fd = accept(listener_, reinterpret_cast<sockaddr*>(&peer), &length);
+    if (fd < 0) return -1;
+    source = ntohl(peer.sin_addr.s_addr);
+    if (fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK) != 0) {
       close(fd);
+      return -1;
     }
+    return fd;
   }
+  bool allowed(std::uint32_t source) override { return adminsrc::allowed(source, sources_); }
+  int receive(int fd, char* data, std::size_t length) override {
+    const int n = recv(fd, data, length, 0);
+    if (n >= 0) return n;
+    return errno == EWOULDBLOCK || errno == EAGAIN ? pnp_feeder::kNothingYet : -2;
+  }
+  int send_some(int fd, const char* data, std::size_t length) override {
+    const int n = send(fd, data, length, 0);
+    if (n >= 0) return n;
+    return errno == EWOULDBLOCK || errno == EAGAIN ? pnp_feeder::kNothingYet : -2;
+  }
+  void drop(int fd) override { close(fd); }
 
 private:
   static void open_uart(uart_port_t port, int tx_pin, int rx_pin, int baud) {
@@ -263,33 +291,9 @@ private:
     ESP_ERROR_CHECK(uart_set_pin(port, tx_pin, rx_pin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE));
   }
 
-  // One request and its answer. A client that is slow is left after 200 ms: the chain must not wait for the network.
-  void talk(int fd, std::uint32_t source, const std::function<std::string(const std::string&, std::uint32_t)>& answer) {
-    fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) & ~O_NONBLOCK);
-    timeval wait{};
-    wait.tv_usec = 50000;
-    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &wait, sizeof wait);
-    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &wait, sizeof wait);
-    std::string request;
-    const std::int64_t until = esp_timer_get_time() + 200000;
-    char chunk[256];
-    while (request.find("\r\n\r\n") == std::string::npos && request.size() <= pnp_feeder::kMaxRequestBytes && esp_timer_get_time() < until) {
-      const int n = recv(fd, chunk, sizeof chunk, 0);
-      if (n == 0) break;
-      if (n > 0) request.append(chunk, static_cast<std::size_t>(n));
-    }
-    if (request.empty()) return;
-    const std::string back = answer(request, source);
-    std::size_t sent = 0;
-    while (sent < back.size()) {
-      const int n = send(fd, back.data() + sent, back.size() - sent, 0);
-      if (n <= 0) break;
-      sent += static_cast<std::size_t>(n);
-    }
-  }
-
   std::string sources_;
   int listener_ = -1;
+  pnp_feeder::MachinePort port_;
   adc_oneshot_unit_handle_t adc_ = nullptr;
   unsigned adc_ready_ = 0;
   QueueHandle_t i2c_queue_ = nullptr;
@@ -304,18 +308,37 @@ struct Run {
   Run(const std::string& sources, const pnp_feeder::MachineSetup& s) : board(sources), setup(s) {}
 };
 
+std::atomic<bool> g_stop_asked{false}, g_stop_done{false}, g_busy{false}, g_running{false};
+
 void machine_task(void* argument) {
   Run& run = *static_cast<Run*>(argument);
   if (run.node != nullptr) run.node->begin();
   else run.feeder->begin();
   for (;;) {
     nodeguard::beat("machine");
+    if (g_stop_asked.load()) {
+      if (run.node != nullptr) run.node->make_safe();
+      else run.feeder->make_safe();
+      g_stop_done.store(true);
+      vTaskDelay(pdMS_TO_TICKS(100));  // nothing more is driven: the restart is on its way
+      continue;
+    }
     if (run.node != nullptr) run.node->run_once();
     else run.feeder->run_once();
+    g_busy.store(run.node != nullptr ? run.node->node().moving() : run.feeder->moving());
   }
 }
 
 }  // namespace
+
+bool busy() { return g_busy.load(); }
+bool running() { return g_running.load(); }
+
+void stop_for_restart() {
+  if (!g_running.load()) return;
+  g_stop_asked.store(true);
+  for (int i = 0; i < 50 && !g_stop_done.load(); ++i) vTaskDelay(pdMS_TO_TICKS(10));
+}
 
 void start(const config::Settings& settings) {
   if (!settings.machine.enabled) {
@@ -348,8 +371,12 @@ void start(const config::Settings& settings) {
     return;
   }
   nodeguard::expect_task("machine");
-  if (xTaskCreate(machine_task, "machine", 12288, run, 5, nullptr) != pdPASS) ESP_LOGE(kTag, "the task of the machine could not be started");
-  else ESP_LOGW(kTag, "the machine part is on as %s. It has never been tried on a board", node ? "the node of the chain" : "a feeder");
+  if (xTaskCreate(machine_task, "machine", 12288, run, 5, nullptr) != pdPASS) {
+    ESP_LOGE(kTag, "the task of the machine could not be started");
+    return;
+  }
+  g_running.store(true);  // from here a restart has to ask the task to stop the chain first
+  ESP_LOGW(kTag, "the machine part is on as %s. It has never been tried on a board", node ? "the node of the chain" : "a feeder");
 }
 
 }  // namespace eh3d::machine

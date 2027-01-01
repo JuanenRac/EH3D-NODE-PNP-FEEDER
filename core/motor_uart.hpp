@@ -18,6 +18,7 @@ constexpr std::uint8_t kSync = 0x05;
 constexpr std::uint8_t kRegGconf = 0x00;
 constexpr std::uint8_t kRegIholdIrun = 0x10;
 constexpr std::uint8_t kRegSgthrs = 0x40;
+constexpr std::uint8_t kRegTcoolthrs = 0x14;  // the stall output only works below this speed period: 0, the value of fabrication, never signals
 constexpr std::uint8_t kRegChopconf = 0x6C;
 constexpr int kMaxAddress = 3;
 
@@ -65,7 +66,7 @@ inline std::vector<Datagram> driver_setup(std::uint8_t address, int microsteps, 
     const std::uint32_t gconf = (1u << 6) | (1u << 7);  // the serial line decides: PDN is the line, the microsteps come from the register
     const std::uint32_t chopconf = 0x10000053u | (static_cast<std::uint32_t>(mres_code(microsteps)) << 24);
     return {write_datagram(address, kRegGconf, gconf), write_datagram(address, kRegChopconf, chopconf),
-            write_datagram(address, kRegIholdIrun, hold | (run << 8) | (8u << 16)), write_datagram(address, kRegSgthrs, static_cast<std::uint32_t>(stall_threshold))};
+            write_datagram(address, kRegIholdIrun, hold | (run << 8) | (8u << 16)), write_datagram(address, kRegTcoolthrs, 0xFFFFFu), write_datagram(address, kRegSgthrs, static_cast<std::uint32_t>(stall_threshold))};
 }
 
 }  // namespace pnp_feeder::motor_uart

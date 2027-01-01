@@ -182,8 +182,25 @@ public:
     Node(const Node&) = delete;
     Node& operator=(const Node&) = delete;
 
+    /// Stops the whole chain. When a feeder does not confirm, the heartbeat is kept silent for longer than `link_lost_ms`, so that the one that missed the order stops by itself.
+    HaltResult stop_all() {
+        const HaltResult r = ctrl_.halt();
+        if (!r.confirmed()) {
+            muted_ = true;
+            muted_until_ = bus_.now_ms() + static_cast<std::uint32_t>(cfg_.link_lost_ms) + 500u;
+        }
+        return r;
+    }
+
+    /// The bus is back after being lost: whatever a feeder was doing ends, and the chain is looked for again.
+    void bus_back() {
+        ctrl_.broadcast(kCmdStop);
+        if (!moving_) ctrl_.discover();
+    }
+
     /// At power-up: look for the feeders and start the watch over the server.
     void start() {
+        ctrl_.broadcast(kCmdStop);  // the node restarted: whatever a feeder was doing for it ends now, before any greeting renews its watch
         poll_stop();
         ctrl_.discover();
         server_seen_ = bus_.now_ms();
@@ -192,6 +209,7 @@ public:
     }
 
     bool safe() const { return safe_; }
+    bool moving() const { return moving_; }
     bool stop_open() const { return stop_.open(); }
     bool stop_latched() const { return stop_.latched(); }
     const std::string& safe_reason() const { return safe_reason_; }
@@ -202,7 +220,8 @@ public:
         const std::uint32_t now = bus_.now_ms();
         watch();
         // the heartbeat: while the node is fine the feeders hear it often; when it stops (the node is safe, lost or dead) they stop by themselves after link_lost_ms
-        if (!safe_ && now - last_beat_ >= static_cast<std::uint32_t>(cfg_.link_lost_ms / 3)) {
+        if (muted_ && static_cast<std::int32_t>(now - muted_until_) >= 0) muted_ = false;
+        if (!safe_ && !muted_ && now - last_beat_ >= static_cast<std::uint32_t>(cfg_.link_lost_ms / 3)) {
             ctrl_.broadcast(kCmdPing);
             last_beat_ = now;
         }
@@ -237,10 +256,7 @@ public:
                 return {429, error_body("too_many_requests")};
             open_stop_seen_ = true;
             open_stop_at_ = now;
-            ctrl_.halt();
-            eh3d::json::Writer w;
-            w.begin_object().field("ok", true).end_object();
-            return {200, w.str()};
+            return stop_response();
         }
         if (!authorized) return {401, error_body("unauthorized")};
         if (r.path == "/api/feeder") {
@@ -258,12 +274,7 @@ public:
             w.begin_object().field("ok", true).field("found", found).end_object();
             return {200, w.str()};
         }
-        if (r.path == "/api/feeder/stop") {
-            ctrl_.halt();
-            eh3d::json::Writer w;
-            w.begin_object().field("ok", true).end_object();
-            return {200, w.str()};
-        }
+        if (r.path == "/api/feeder/stop") return stop_response();
         if (r.path == "/api/feeder/ack" && !query_has(r.query, "slot")) {
             if (!safe_) return {200, result_body(true, "not_held", 0)};
             if (!stop_.reset()) return {409, result_body(false, "stop_pressed", 0)};
@@ -276,6 +287,7 @@ public:
         if (!slot_of(r, slot)) return {400, error_body("bad_request", "slot")};
         if (r.path == "/api/feeder/advance" || r.path == "/api/feeder/retract") {
             if (safe_) return {409, error_body("safe_state")};
+            if (muted_) return {409, error_body("stop_unconfirmed")};  // a new move would greet the feeders and renew the watch of the one that missed the stop
             long long count = 1;
             std::string c = query_value(r.query, "count");
             if (query_has(r.query, "count") && !cfg::parse_int(c, 1, 8, count)) return {400, error_body("bad_request", "count")};
@@ -352,6 +364,7 @@ public:
         w.field("bus_exchanges", static_cast<long long>(ctrl_.exchanges())).field("bus_retries", static_cast<long long>(ctrl_.retries()));
         w.field("bus_errors", static_cast<long long>(ctrl_.bus_errors()));
         const LinkStats link = bus_.link_stats();
+        w.field("bus_recoveries", static_cast<long long>(link.recoveries));
         w.field("bus", bus_text(cfg_.bus)).field("bus_busy", static_cast<long long>(link.busy)).field("bus_collisions", static_cast<long long>(link.collisions));
         w.field("uptime_s", static_cast<long long>((bus_.now_ms() - started_) / 1000u));
         w.field("selfcheck", verdict).field("selfcheck_codes", joined);
@@ -388,7 +401,7 @@ private:
         if (!stop_.update(level_high, bus_.now_ms(), static_cast<std::uint32_t>(cfg_.stop_release_ms))) return;
         safe_ = true;
         safe_reason_ = "stop_input";
-        ctrl_.halt();
+        stop_all();
     }
 
     /// The stop button, and a server that has been silent for too long: the chain is stopped.
@@ -397,8 +410,23 @@ private:
         if (!safe_ && bus_.now_ms() - server_seen_ > static_cast<std::uint32_t>(cfg_.server_lost_ms)) {
             safe_ = true;
             safe_reason_ = "server_lost";
-            ctrl_.halt();
+            stop_all();
         }
+    }
+
+    /// The answer to a stop says whether it was obeyed: `ok` only when at least one feeder was asked and every one of them answered that it is still.
+    Response stop_response() {
+        const HaltResult h = stop_all();
+        eh3d::json::Writer w;
+        w.begin_object().field("ok", h.confirmed());
+        if (!h.confirmed()) {
+            w.field("why", h.asked == 0 ? "no_feeder" : "unconfirmed");
+            w.key("unconfirmed").begin_array();
+            for (int n : h.unconfirmed) w.integer(n);
+            w.end_array();
+        }
+        w.end_object();
+        return {h.confirmed() ? 200 : 503, w.str()};
     }
 
     static bool known(const Request& r) {
@@ -417,7 +445,7 @@ private:
 
     static int outcome_status(const Outcome& o) {
         if (o.ok) return 200;
-        if (o.why == "offline" || o.why == "no_answer") return 503;
+        if (o.why == "offline" || o.why == "no_answer" || o.why == "move_unknown") return 503;
         if (o.why == "bad_slot" || o.why == "bad_argument") return 400;
         return 409;
     }
@@ -448,6 +476,8 @@ private:
     bool safe_ = false;
     StopInput stop_;
     bool moving_ = false;
+    bool muted_ = false;
+    std::uint32_t muted_until_ = 0;
     std::string safe_reason_;
     std::uint32_t server_seen_ = 0;
     std::uint32_t started_ = 0;

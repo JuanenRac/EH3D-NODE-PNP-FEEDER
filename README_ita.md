@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-211-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-235-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.1.0-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Verifica di onestà - cosa funziona oggi:** un nodo che funziona in simulazione: logica reale e provata, con un firmware del pannello che si compila ma non ha mai girato su una scheda, e senza hardware. Le regole del nodo girano su un computer contro un simulatore (211 test superati), ma nulla qui è stato scritto su una scheda o collegato a un motore, un sensore di nastro o un bus di alimentatori.
+**Verifica di onestà - cosa funziona oggi:** un nodo che funziona in simulazione: logica reale e provata, con un firmware del pannello che si compila ma non ha mai girato su una scheda, e senza hardware. Le regole del nodo girano su un computer contro un simulatore (235 test superati), ma nulla qui è stato scritto su una scheda o collegato a un motore, un sensore di nastro o un bus di alimentatori.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versione | `0.1.0` |
 | Maturità | Impalcatura |
-| Test | 211 |
+| Test | 235 |
 | Stack tecnologico | C++17 (host tests), Python 3.10+ |
 | Su hardware reale | Non ancora eseguito su hardware |
 
@@ -51,7 +51,7 @@ Ogni riga è una parte di questo repository e il semaforo dice a che punto è og
 
 | Area | Stato | Cosa significa qui |
 |---|---|---|
-| Logica e simulatore | 🟡 | Le regole del nodo girano contro un simulatore con seme fisso; 211 test superati su un computer. |
+| Logica e simulatore | 🟡 | Le regole del nodo girano contro un simulatore con seme fisso; 235 test superati su un computer. |
 | Contratto di rete | 🟡 | Le parole del nodo sono scritte in docs/CONTRACT.md e un test fallisce quando pagina e risposte differiscono; il plugin del server non usa ancora questo nodo. |
 | Firmware | 🟠 | Il firmware (pannello web, rete, configurazione Wi-Fi via USB, aggiornamento firmato e la parte macchina, spenta finché non la si accende) si compila per l'ESP32-S3 e non ha mai girato su una scheda. |
 | Hardware reale | 🔴 | Nulla è girato su un motore, un sensore di nastro o un bus di alimentatori. |
@@ -116,7 +116,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Test
 
-211 test: test C++ su computer con seme fisso (eseguono il simulatore e le parole della rete e confrontano la pagina del contratto con le risposte) e test Python del repository. La CI esegue i test C++ anche con AddressSanitizer e UBSan.
+235 test: test C++ su computer con seme fisso (eseguono il simulatore e le parole della rete e confrontano la pagina del contratto con le risposte) e test Python del repository. La CI esegue i test C++ anche con AddressSanitizer e UBSan.
 
 ## 🏗️ Compilazione e rilascio
 
@@ -137,7 +137,7 @@ EH3D-NODE-PNP-FEEDER/
 │   ├── feeder_config.hpp cfg_text.hpp                                                                                                       il file delle impostazioni e i suoi valori sicuri
 │   ├── feeder_frame.hpp                                                                                                                     il frame del bus della catena, con il suo controllo
 │   ├── feeder_unit.hpp                                                                                                                      cosa fa un alimentatore con il nastro
-│   ├── feeder_machine.hpp motor_uart.hpp feeder_twin.hpp                                                                                    la logica sui pin
+│   ├── feeder_machine.hpp machine_port.hpp motor_uart.hpp feeder_twin.hpp                                                                   la logica sui pin
 │   ├── feeder_chain.hpp                                                                                                                     il lato nodo della catena: ripetizioni, scoperta, avanzamento
 │   ├── feeder_transport.hpp                                                                                                                 il frame su RS-485, CAN e I2C: indirizzi, pezzi, guasti, limiti
 │   ├── feeder_node.hpp version.hpp                                                                                                          le parole del nodo sulla rete
@@ -155,7 +155,8 @@ EH3D-NODE-PNP-FEEDER/
 │   ├── test_unit.cpp                                                                                                                        l'alimentatore su un nastro simulato: inceppamenti, tensione, pellicola, tasche, guasti del bus
 │   ├── test_bus.cpp                                                                                                                         i tre bus: impostazioni, limiti, pezzi CAN, indirizzi I2C, guasti
 │   ├── test_node.cpp                                                                                                                        le parole della rete, il token, lo stato sicuro e la pagina del contratto
-│   └── test_machine.cpp                                                                                                                     la parte macchina su una scheda simulata
+│   ├── test_machine.cpp                                                                                                                     la parte macchina su una scheda simulata
+│   └── test_port.cpp                                                                                                                        le connessioni della porta macchina, senza mai attendere
 ├── docs/
 │   ├── CONTRACT.md                                                                                                                          cosa dice il nodo sulla rete (e sulla catena)
 │   ├── REQUIREMENTS.md                                                                                                                      ogni requisito e il test che lo dimostra
