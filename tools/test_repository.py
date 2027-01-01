@@ -58,6 +58,11 @@ class BaseTests(unittest.TestCase):
         self.assertIn("port_.serve(*this, answer)", board)
         self.assertNotIn("SO_RCVTIMEO", board)
 
+    def test_the_setup_code_is_never_written_to_the_log_the_panel_shows(self) -> None:
+        main = (ROOT / "main" / "app_main.cpp").read_text(encoding="utf-8")
+        self.assertIn("setup_code()", main)
+        self.assertNotRegex(main, r"ESP_LOG\w\([^;]*setup_code\(\)")
+
     def test_the_test_script_keeps_the_exit_code_of_a_failure(self) -> None:
         script = (ROOT / "test.bat").read_text(encoding="utf-8")
         self.assertNotIn("|| goto :end", script)

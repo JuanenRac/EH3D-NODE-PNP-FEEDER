@@ -28,6 +28,11 @@ All notable changes to this project are documented here.
 
 None of this has run on a board.
 
+### Security
+
+- **The setup code is printed on the USB console only:** the reminder of a node with no user was written to the log, which the panel shows to accounts that only look.
+- The port of the machine names the answer `429` (`Too Many Requests`) instead of `Error`.
+
 ## [0.1.0] - I2C and servo feeders, off by default
 
 ### Security
