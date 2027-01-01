@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-235-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-239-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.1.0-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Vérification d'honnêteté - ce qui tourne aujourd'hui :** un nœud qui fonctionne en simulation : une logique réelle et testée, avec un firmware de panneau qui se compile mais n'a jamais tourné sur une carte, et sans matériel. Les règles du nœud s'exécutent sur un ordinateur contre un simulateur (235 tests réussis), mais rien ici n'a été flashé ni relié à un moteur, un capteur de bande ou un bus d'alimentateurs.
+**Vérification d'honnêteté - ce qui tourne aujourd'hui :** un nœud qui fonctionne en simulation : une logique réelle et testée, avec un firmware de panneau qui se compile mais n'a jamais tourné sur une carte, et sans matériel. Les règles du nœud s'exécutent sur un ordinateur contre un simulateur (239 tests réussis), mais rien ici n'a été flashé ni relié à un moteur, un capteur de bande ou un bus d'alimentateurs.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.1.0` |
 | Maturité | Échafaudage |
-| Tests | 235 |
+| Tests | 239 |
 | Pile technique | C++17 (host tests), Python 3.10+ |
 | Sur du matériel réel | Pas encore exécuté sur du matériel |
 
@@ -51,7 +51,7 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 
 | Domaine | État | Ce que cela veut dire ici |
 |---|---|---|
-| Logique et simulateur | 🟡 | Les règles du nœud s'exécutent contre un simulateur à graine fixe ; 235 tests réussissent sur un ordinateur. |
+| Logique et simulateur | 🟡 | Les règles du nœud s'exécutent contre un simulateur à graine fixe ; 239 tests réussissent sur un ordinateur. |
 | Contrat réseau | 🟡 | Les mots du nœud sont écrits dans docs/CONTRACT.md et un test échoue quand la page et les réponses diffèrent ; le plugin du serveur n'utilise pas encore ce nœud. |
 | Firmware | 🟠 | Le firmware (panneau web, réseau, configuration Wi-Fi par USB, mise à jour signée et la partie machine, éteinte tant qu'elle n'est pas activée) se compile pour l'ESP32-S3 et n'a jamais tourné sur une carte. |
 | Matériel réel | 🔴 | Rien n'a tourné sur un moteur, un capteur de bande ou un bus d'alimentateurs. |
@@ -116,7 +116,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Tests
 
-235 tests : tests C++ sur ordinateur à graine fixe (ils font tourner le simulateur et les mots du réseau et comparent la page du contrat aux réponses) et tests Python du dépôt. La CI exécute aussi les tests C++ avec AddressSanitizer et UBSan.
+239 tests : tests C++ sur ordinateur à graine fixe (ils font tourner le simulateur et les mots du réseau et comparent la page du contrat aux réponses) et tests Python du dépôt. La CI exécute aussi les tests C++ avec AddressSanitizer et UBSan.
 
 ## 🏗️ Compilation et publication
 

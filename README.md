@@ -18,14 +18,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Stack-C%2B%2B17%20%2B%20Python-blue.svg" alt="C++17 and Python">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
-  <img src="https://img.shields.io/badge/Tests-235-2EA043.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-239-2EA043.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.1.0-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**Honesty check - what actually runs today:** a node that works in simulation: real, tested logic, with a panel firmware that is built but has never run on a board, and no hardware. The rules of the node run on a computer against a simulator (235 tests pass), but nothing here has been flashed or connected to a motor, a tape sensor or a bus of feeders.
+**Honesty check - what actually runs today:** a node that works in simulation: real, tested logic, with a panel firmware that is built but has never run on a board, and no hardware. The rules of the node run on a computer against a simulator (239 tests pass), but nothing here has been flashed or connected to a motor, a tape sensor or a bus of feeders.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.1.0` |
 | Maturity | Scaffolding |
-| Tests | 235 |
+| Tests | 239 |
 | Stack | C++17 (host tests), Python 3.10+ |
 | On real hardware | Not run on hardware yet |
 
@@ -51,7 +51,7 @@ Each line is one part of this repository and the light says how far it is today.
 
 | Area | State | What it means here |
 |---|---|---|
-| Logic and simulator | 🟡 | The rules of the node run against a simulator with a fixed seed; 235 tests pass on a computer. |
+| Logic and simulator | 🟡 | The rules of the node run against a simulator with a fixed seed; 239 tests pass on a computer. |
 | Network contract | 🟡 | The words of the node are written in docs/CONTRACT.md and a test fails when the page and the answers differ; the server's plugin does not use this node yet. |
 | Firmware | 🟠 | The firmware (web panel, network, Wi-Fi set-up over USB, signed update and the machine part, which is off until it is switched on) builds for the ESP32-S3 and has never run on a board. |
 | Real hardware | 🔴 | Nothing has run on a motor, a tape sensor or a bus of feeders. |
@@ -116,7 +116,7 @@ python -I -m unittest discover -s tools -p "test_*.py"
 
 ## 🧪 Testing
 
-235 tests: C++ host tests with a fixed seed (they run the simulator and the words of the network and compare the contract page with the answers) and Python tests of the repository. The CI also runs the C++ tests with AddressSanitizer and UBSan.
+239 tests: C++ host tests with a fixed seed (they run the simulator and the words of the network and compare the contract page with the answers) and Python tests of the repository. The CI also runs the C++ tests with AddressSanitizer and UBSan.
 
 ## 🏗️ Build & Release
 
