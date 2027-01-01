@@ -39,6 +39,8 @@ ctest --test-dir build/host --output-on-failure
 
 O firmware tem um painel web na porta 80 (HTTPS na 443), em oito línguas: primeira configuração, utilizadores, rede, atualização assinada e a parte da máquina (página Sistema). Não há ecrã. Nunca executado numa placa.
 
+Um administrador pode exportar todas as definições para um ficheiro na página Sistema, depois de escrever novamente a palavra-passe (`POST /api/v1/config/export`), e carregar esse ficheiro noutra placa: os valores são propostos na página Rede e no cartão da máquina, e nada é guardado até carregar em **Guardar** nesses sítios. O ficheiro contém palavras-passe e o token.
+
 ## Interfaces
 
 Estes pedidos são respondidos pela lógica do nó: no simulador e na parte da máquina do firmware, na porta 8080 (`port`), que nunca foi executada numa placa. Nenhum programa servidor os usa ainda. Uma linha JSON por resposta; token como `Authorization: Bearer`. CONTRACT.md lista todos os campos.

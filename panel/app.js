@@ -125,15 +125,58 @@ async function overviewPage() {
         [t('access_point'), n.ap_active ? n.ap_ssid : '-']])))];
 }
 
+// A settings file loaded back: its values are proposed in the forms and loading it saves nothing. The node keeps its own id and name.
+let imported = null;
+let importNote = null;  // what the backup card says after a file was loaded
+
+async function readConfig() {
+  const c = (await api('GET', 'config')).config;
+  if (!imported) return c;
+  if (imported.uplink && (session.ethernet || imported.uplink === 'wifi')) c.uplink = imported.uplink;
+  for (const part of ['sta', 'ap', 'ip', 'machine']) {
+    const into = c[part], from = imported[part];
+    if (!into || !from || typeof from !== 'object') continue;
+    for (const key of Object.keys(into)) if (!key.endsWith('_set') && typeof into[key] === typeof from[key]) into[key] = from[key];
+    for (const secret of ['password', 'token']) if (typeof from[secret] === 'string' && from[secret]) into[secret] = from[secret];
+  }
+  return c;
+}
+
+function backupCard() {
+  const password = input('password', '', { autocomplete: 'current-password' });
+  const file = el('input', { type: 'file', accept: '.json,application/json' });
+  const status = el('p', { class: importNote ? importNote[0] : 'hint' }, importNote ? t(importNote[1]) : '');
+  importNote = null;
+  file.addEventListener('change', async () => {
+    let doc = null;
+    try { doc = JSON.parse(await file.files[0].text()); } catch (error) { doc = null; }
+    if (doc && doc.config) doc = doc.config;
+    const good = !!(doc && typeof doc === 'object' && doc.node && (doc.sta || doc.ap || doc.ip));
+    if (good) imported = doc;
+    importNote = good ? ['note info', 'backup_loaded'] : ['err', 'backup_bad_file'];
+    await render();
+  });
+  const exportFile = run(status, async () => {
+    const data = await api('POST', 'config/export', { password: password.value });
+    password.value = '';
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data.config, null, 2)], { type: 'application/json' }));
+    const link = el('a', { href: url, download: 'eh3d-' + (session.node_id || 'node') + '.json' });
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  });
+  return card(t('backup_title'), el('p', { class: 'muted' }, t('backup_note')), field(t('current_password'), password), button(t('backup_export'), exportFile), field(t('backup_import'), file), status);
+}
+
 async function networkPage() {
-  const data = await api('GET', 'config');
-  const c = data.config;
+  const c = await readConfig();
   const admin = session.role === 'admin';
   const name = input('text', c.node.name);
   const uplink = select(session.ethernet ? [['ethernet', t('cable')], ['wifi', 'Wi-Fi']] : [['wifi', 'Wi-Fi']], c.uplink);
   const [staLabel, staOn] = check(t('join_wifi'), c.sta.enabled);
   const ssid = input('text', c.sta.ssid, { list: 'networks' });
-  const password = input('password', '', { placeholder: c.sta.password_set ? t('unchanged') : '', autocomplete: 'off' });
+  const password = input('password', c.sta.password, { placeholder: c.sta.password_set ? t('unchanged') : '', autocomplete: 'off' });
   const found = el('datalist', { id: 'networks' });
   const scanStatus = el('p', { class: 'hint' });
   const scan = run(scanStatus, async () => {
@@ -143,7 +186,7 @@ async function networkPage() {
   });
   const [apLabel, apOn] = check(t('own_network'), c.ap.enabled);
   const apName = input('text', c.ap.ssid);
-  const apPassword = input('password', '', { placeholder: c.ap.password_set ? t('unchanged') : '', autocomplete: 'off' });
+  const apPassword = input('password', c.ap.password, { placeholder: c.ap.password_set ? t('unchanged') : '', autocomplete: 'off' });
   const [dhcpLabel, dhcp] = check('DHCP', c.ip.dhcp);
   const address = input('text', c.ip.address);
   const netmask = input('text', c.ip.netmask);
@@ -156,6 +199,7 @@ async function networkPage() {
     const ap = { enabled: apOn.checked, ssid: apName.value };
     if (apPassword.value) ap.password = apPassword.value;
     const answer = await api('PUT', 'config', { node: { name: name.value }, uplink: uplink.value, sta, ap, ip: { dhcp: dhcp.checked, address: address.value, netmask: netmask.value, gateway: gateway.value, dns1: dns.value } });
+    if (imported) for (const part of ['uplink', 'sta', 'ap', 'ip']) delete imported[part];
     return answer.restart_required ? t('saved_restart') : t('saved');
   });
   const cards = el('div', { class: 'grid' },
@@ -204,6 +248,7 @@ async function systemPage() {
     const confirmText = input('text', '', { placeholder: 'RESET', autocomplete: 'off' });
     cards.push(await machineCard());
     cards.push(updateCard());
+    cards.push(backupCard());
     cards.push(card(t('maintenance'),
       button(t('set_clock'), run(status, async () => { await api('POST', 'time', { epoch: Math.floor(Date.now() / 1000) }); })),
       button(t('restart'), run(status, async () => { await api('POST', 'reboot'); return t('restarting'); })),
@@ -216,10 +261,9 @@ async function systemPage() {
 
 // The machine part: off until an administrator switches it on; its settings are the lines of the settings file plus the pins.
 async function machineCard() {
-  const data = await api('GET', 'config');
-  const m = data.config.machine || { enabled: false, config: '', token_set: false };
+  const m = (await readConfig()).machine || { enabled: false, config: '', token_set: false };
   const [onLabel, on] = check(t('machine_enabled'), m.enabled);
-  const token = input('password', '', { placeholder: m.token_set ? t('unchanged') : '', autocomplete: 'off' });
+  const token = input('password', m.token, { placeholder: m.token_set ? t('unchanged') : '', autocomplete: 'off' });
   const config = el('textarea', { rows: '12', spellcheck: 'false' });
   config.value = m.config;
   const status = el('p', { class: 'hint' });
@@ -227,6 +271,7 @@ async function machineCard() {
     const machine = { enabled: on.checked, config: config.value };
     if (token.value) machine.token = token.value;
     const answer = await api('PUT', 'config', { machine });
+    if (imported) delete imported.machine;
     return answer.restart_required ? t('saved_restart') : t('saved');
   });
   return card(t('machine_title'), el('p', { class: 'muted' }, t('machine_help')), onLabel, field(t('machine_token'), token), field(t('machine_config'), config), button(t('save'), save, 'primary'), status);

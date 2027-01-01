@@ -39,6 +39,8 @@ ctest --test-dir build/host --output-on-failure
 
 Die Firmware hat eine Web-Oberfläche auf Port 80 (HTTPS auf 443) in acht Sprachen: Ersteinrichtung, Benutzer, Netzwerk, signiertes Update und der Maschinenteil (Seite System). Einen Bildschirm gibt es nicht. Nie auf einer Platine gelaufen.
 
+Ein Administrator kann auf der Seite System alle Einstellungen in eine Datei exportieren, nachdem er das Passwort erneut eingegeben hat (`POST /api/v1/config/export`), und die Datei auf einer anderen Platine laden: Die Werte werden auf der Seite Netzwerk und in der Maschinenkarte vorgeschlagen, und gespeichert wird erst mit **Speichern** dort. Die Datei enthält Passwörter und das Token.
+
 ## Schnittstellen
 
 Diese Anfragen beantwortet die Knotenlogik: im Simulator und im Maschinenteil der Firmware auf Port 8080 (`port`), der nie auf einer Platine gelaufen ist. Noch nutzt sie kein Serverprogramm. Eine JSON-Zeile je Antwort; Token als `Authorization: Bearer`. CONTRACT.md führt alle Felder auf.

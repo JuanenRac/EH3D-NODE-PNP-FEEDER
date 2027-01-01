@@ -4,8 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **The panel exports the settings and loads them back** (System page, not tried on a board): a file with all of them, to set up another board. Loading it only proposes its values in the Network page and the machine card; nothing is saved until Save. The node keeps its own id and name.
+
 ### Fixed
 
+- **A first set-up that cannot be stored answers `500`** instead of `ok`, and the node does not restart.
 - **A servo feeder checks that the tape moved too:** the pocket sensor has to leave its hole during the advance, as on a stepper feeder; a tape that stays ends in `FDR-J02` (no pocket) and nothing is counted. Checked only on the simulated board.
 - **The motor keeps its current through a whole advance:** it was released after every 20 ms piece, about fifty times in one advance, which let the sprocket move back. It is still released when the advance ends, on a stop, a fault or a silent node.
 - **A feeder left `empty` by one bad reading comes back with an acknowledgement** when the tape is there; a reel that ran out still needs its new count.
@@ -30,6 +35,7 @@ None of this has run on a board.
 
 ### Security
 
+- **The copy of the settings, with its passwords and token, asks for the password again:** `GET /api/v1/config/export` is gone; it is `POST` with `password`, and wrong ones are counted like those of a login.
 - **The setup code is printed on the USB console only:** the reminder of a node with no user was written to the log, which the panel shows to accounts that only look.
 - The port of the machine names the answer `429` (`Too Many Requests`) instead of `Error`.
 

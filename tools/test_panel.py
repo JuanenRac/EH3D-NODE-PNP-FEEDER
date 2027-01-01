@@ -70,6 +70,26 @@ class Panel(unittest.TestCase):
         self.assertEqual(len(numbers), len(set(numbers)))
         self.assertEqual(set(numbers) & reserved, set())
 
+    def test_the_secrets_leave_the_node_only_with_the_password(self):
+        web = read("main/web_server.cpp")
+        self.assertNotIn("get_config_export", web)
+        self.assertIn('if (route == "config/export") return post_config_export(r);', web)
+        body = web[web.index("esp_err_t post_config_export("):]
+        body = body[:body.index("\n}\n")]
+        self.assertIn("require(r, who, true, true)", body)
+        self.assertLess(body.index("store::user_verify("), body.index("config_export_json()"))
+
+    def test_the_panel_exports_the_settings_and_loading_a_file_saves_nothing(self):
+        app = read("panel/app.js")
+        self.assertIn("api('POST', 'config/export', { password: password.value })", app)
+        self.assertIn("cards.push(backupCard());", app)
+        card = app[app.index("async function readConfig("):]
+        card = card[:card.index("async function networkPage(")]
+        self.assertNotIn("'PUT'", card)
+
+    def test_a_set_up_that_is_not_stored_is_not_answered_as_done(self):
+        self.assertIn('if (!store::save_settings(s)) return send_error(r, 500, "storage");', read("main/web_server.cpp"))
+
 
 if __name__ == "__main__":
     unittest.main()
