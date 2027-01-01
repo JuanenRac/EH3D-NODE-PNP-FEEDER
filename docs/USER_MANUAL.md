@@ -39,6 +39,8 @@ ctest --test-dir build/host --output-on-failure
 
 The firmware has a web panel on port 80 (HTTPS on 443), in eight languages: first set-up, users, network, signed update and the machine part (System page). There is no screen. Never run on a board.
 
+An administrator can export all the settings to a file from the System page, after typing the password again (`POST /api/v1/config/export`), and load such a file on another board: its values are proposed in the Network page and the machine card, and nothing is saved until **Save** is pressed there. The file holds passwords and the token.
+
 ## Interfaces
 
 These requests are answered by the node logic: in the simulator, and in the machine part of the firmware on port 8080 (`port`), which has never run on a board. No server program uses them yet. One line of JSON per answer; token as `Authorization: Bearer`. CONTRACT.md lists every field.

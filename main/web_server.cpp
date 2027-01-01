@@ -336,7 +336,8 @@ esp_err_t post_setup(httpd_req_t* r) {
   if (result == auth::Result::kInvalidName) return send_error(r, 422, "invalid_name");
   if (result == auth::Result::kWeakPassword) return send_error(r, 422, "weak_password");
   if (result != auth::Result::kOk) return send_error(r, 500, "storage");
-  store::save_settings(s);
+  // The account exists by now: the panel can sign in and save again. No restart, so that the network the panel came in by stays.
+  if (!store::save_settings(s)) return send_error(r, 500, "storage");
   {
     std::lock_guard<std::mutex> guard(g_lock);
     g_throttle.success(source);
@@ -413,11 +414,29 @@ esp_err_t get_config(httpd_req_t* r) {
   return send_json(r, 200, api::config_get_json());
 }
 
-// An admin's "download the whole configuration" - secrets included, the same document the flash keeps - to clone it onto an identical
-// board when setting up more than one.
-esp_err_t get_config_export(httpd_req_t* r) {
+// The whole configuration, secrets included, to set up another board. The secrets leave the node with it, so an open session alone does not get it: the password comes in the body.
+esp_err_t post_config_export(httpd_req_t* r) {
   Who who;
-  if (!require(r, who, true, false)) return ESP_OK;
+  if (!require(r, who, true, true)) return ESP_OK;
+  json::Value in;
+  if (!read_json(r, in)) return ESP_OK;
+  // Wrong passwords are counted for the person like those of a login: a stolen session could otherwise guess here.
+  const std::uint32_t person = auth::user_key(who.user);
+  {
+    std::lock_guard<std::mutex> guard(g_lock);
+    if (!g_user_throttle.allowed(person, now_ms())) return send_error(r, 429, "too_many_attempts");
+  }
+  auth::Role role = auth::Role::kViewer;
+  if (!store::user_verify(who.user, in.string_or("password", ""), role)) {
+    std::lock_guard<std::mutex> guard(g_lock);
+    g_user_throttle.failure(person, now_ms());
+    return send_error(r, 403, "wrong_password");
+  }
+  {
+    std::lock_guard<std::mutex> guard(g_lock);
+    g_user_throttle.success(person);
+  }
+  ESP_LOGI(kTag, "settings exported by \"%s\"", who.user.c_str());
   return send_json(r, 200, api::config_export_json());
 }
 
@@ -717,11 +736,11 @@ esp_err_t api_handler(httpd_req_t* r) {
     if (route == "status") return get_status(r);
     if (route == "wifi/scan") return get_wifi_scan(r);
     if (route == "config") return get_config(r);
-    if (route == "config/export") return get_config_export(r);
     if (route == "users") return get_users(r);
     if (route == "log") return get_log(r);
   } else if (method == HTTP_POST) {
     if (route == "setup") return post_setup(r);
+    if (route == "config/export") return post_config_export(r);
     if (route == "login") return post_login(r);
     if (route == "logout") return post_logout(r);
     if (route == "users") return post_user(r);

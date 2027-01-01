@@ -39,6 +39,8 @@ ctest --test-dir build/host --output-on-failure
 
 Le firmware a un panneau web sur le port 80 (HTTPS sur le 443), en huit langues : première mise en service, utilisateurs, réseau, mise à jour signée et partie machine (page Système). Il n'y a pas d'écran. Jamais exécuté sur une carte.
 
+Un administrateur peut exporter tous les réglages dans un fichier depuis la page Système, après avoir retapé le mot de passe (`POST /api/v1/config/export`), et charger ce fichier sur une autre carte : ses valeurs sont proposées dans la page Réseau et la carte de la machine, et rien n'est enregistré avant d'appuyer sur **Enregistrer** à ces endroits. Le fichier contient des mots de passe et le jeton.
+
 ## Interfaces
 
 La logique du nœud répond à ces requêtes : dans le simulateur et dans la partie machine du firmware, sur le port 8080 (`port`), qui n'a jamais été exécutée sur une carte. Aucun programme serveur ne les utilise encore. Une ligne JSON par réponse ; jeton en `Authorization: Bearer`. CONTRACT.md liste tous les champs.
