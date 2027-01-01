@@ -355,6 +355,9 @@ private:
             history_ = 0;
         } else if (state_ == State::Safe) {
             if (!heard_) { err = kErrSafe; return false; }
+        } else if (state_ == State::Empty) {
+            if (sensors_.tape_present && remaining_ != 0) state_ = State::Idle;  // one bad reading of the tape sensor; a reel that ran out still needs its new count
+            return true;
         } else if (state_ != State::Fault) {
             return true;  // nothing was held
         }
