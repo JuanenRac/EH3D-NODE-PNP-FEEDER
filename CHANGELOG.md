@@ -4,6 +4,18 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.1.1] - Advances that are checked and stops that are confirmed (not tried on a board)
+
+**Feeding:** an advance counts only when the tape is seen to move, long and interrupted moves are handled and the fraction of a step is kept.
+
+**Safety:** a stop is not answered as done unless the feeders confirm it, a restart stops the machine first and the CAN bus recovers from a bus-off.
+
+**Security and panel:** the copy of the settings asks for the password again and the settings can be exported and loaded back.
+
+This version was not tried on a board.
+
+**Maturity:** the manifest and the READMEs now say functional: the software does what they describe, checked on a computer.
+
 ### Added
 
 - **The panel exports the settings and loads them back** (System page, not tried on a board): a file with all of them, to set up another board. Loading it only proposes its values in the Network page and the machine card; nothing is saved until Save. The node keeps its own id and name.
