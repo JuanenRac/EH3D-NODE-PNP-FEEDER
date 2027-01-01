@@ -39,6 +39,10 @@ None of this has run on a board.
 - **The setup code is printed on the USB console only:** the reminder of a node with no user was written to the log, which the panel shows to accounts that only look.
 - The port of the machine names the answer `429` (`Too Many Requests`) instead of `Error`.
 
+### Changed
+
+- The workflows use the current releases of the artifact upload, artifact download and build attestation actions, the same ones other repositories of the suite use, so that no step runs on the retired Node 20 runtime.
+
 ## [0.1.0] - I2C and servo feeders, off by default
 
 ### Security
